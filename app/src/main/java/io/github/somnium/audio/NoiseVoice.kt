@@ -28,7 +28,6 @@ class NoiseVoice(private val sampleRate: Int, seed: Long = 0x50DE) {
     // differences of successive stages give octave-ish bands.
     private val bandLp = DoubleArray(BANDS)
     private val bandGain = FloatArray(BANDS) { 1f }
-    private var bandsActive = false
 
     /**
      * Set the per-band gains from a 32-bar curve. Called when the user edits
@@ -43,11 +42,26 @@ class NoiseVoice(private val sampleRate: Int, seed: Long = 0x50DE) {
             for (i in from until to) sum += SpectrumSpec.barToAmplitude(bars[i])
             bandGain[b] = (sum / (to - from)).coerceIn(0f, 1f)
         }
-        bandsActive = true
     }
 
+    /** Which fixed curve the band bank currently holds, null for free colours. */
+    private var fixedCurve: NoiseColor? = null
+
     fun useColor(color: NoiseColor) {
-        bandsActive = color == NoiseColor.CUSTOM
+        if (color == NoiseColor.SPEECH_MASK) {
+            // The speech mask is a fixed spectral shape. Render it through the
+            // same band bank a hand-drawn curve uses, so the bars the lab draws
+            // and the noise that plays are one curve instead of two
+            // approximations of it.
+            if (fixedCurve != color) {
+                setSpectrum(SpectrumSpec.curveFor(color))
+                fixedCurve = color
+            }
+        } else {
+            // CUSTOM keeps whatever setSpectrum last stored; a return to it
+            // must not rebuild the gains, only forget the fixed curve.
+            fixedCurve = null
+        }
     }
 
     /**
@@ -70,15 +84,7 @@ class NoiseVoice(private val sampleRate: Int, seed: Long = 0x50DE) {
                 val b = brown * 3.5f
                 out[0] = b; out[1] = b
             }
-            NoiseColor.SPEECH_MASK -> {
-                // Pink tilted to sit where speech sits: keep the mids, drop
-                // the top. Around -5 dB/oct over the speech range.
-                val p = nextPink()
-                speechLp += 0.28f * (p - speechLp)
-                val s = speechLp * 2.4f
-                out[0] = s; out[1] = s
-            }
-            NoiseColor.CUSTOM -> {
+            NoiseColor.SPEECH_MASK, NoiseColor.CUSTOM -> {
                 val white = rng.nextFloat() * 2f - 1f
                 var acc = 0f
                 var prev = 0.0
@@ -93,8 +99,6 @@ class NoiseVoice(private val sampleRate: Int, seed: Long = 0x50DE) {
             }
         }
     }
-
-    private var speechLp = 0f
 
     private fun nextPink(): Float {
         val white = rng.nextFloat() * 2f - 1f

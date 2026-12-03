@@ -95,11 +95,37 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         private set
 
     // --- Audio controls ---
+    //
+    // These four are the sliders on the main screen. They used to be separate
+    // state that only carrierHz ever reached the bus with, so volume, bed level
+    // and transition were dead controls that duplicated the same fields in the
+    // sound lab. Now every one of them reads and writes the single profile the
+    // engine plays, so the home sliders and the lab sliders are the same
+    // parameter, not two copies.
 
-    var carrierFrequency by mutableFloatStateOf(400f)
-    var masterVolume by mutableFloatStateOf(0.7f)
-    var noiseVolume by mutableFloatStateOf(0.15f)
-    var transitionTimeMs by mutableIntStateOf(500)
+    var carrierFrequency: Float
+        get() = soundProfile.carrierHz
+        set(value) {
+            updateSoundProfile(soundProfile.copy(carrierHz = value.coerceIn(50f, 600f)))
+        }
+
+    var masterVolume: Float
+        get() = soundProfile.masterVolume
+        set(value) {
+            updateSoundProfile(soundProfile.copy(masterVolume = value.coerceIn(0f, 1f)))
+        }
+
+    var noiseVolume: Float
+        get() = soundProfile.noiseVolume
+        set(value) {
+            updateSoundProfile(soundProfile.copy(noiseVolume = value.coerceIn(0f, 1f)))
+        }
+
+    var transitionTimeMs: Int
+        get() = soundProfile.transitionMs
+        set(value) {
+            updateSoundProfile(soundProfile.copy(transitionMs = value.coerceIn(0, 8000)))
+        }
 
     // --- Playback state ---
 
@@ -218,7 +244,6 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
             )
         } else p
         soundProfile = resolved
-        carrierFrequency = resolved.carrierHz
         service?.mix?.updateProfile(resolved)
     }
     var showRhythm by mutableStateOf(false)
@@ -600,8 +625,9 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         phaseProgress = 0f
         totalProgress = 0f
         sessionStartTime = System.currentTimeMillis()
-        // The profile is the source of truth; carrier stays in sync with it.
-        svc.startMix(editablePhases, soundProfile.copy(carrierHz = carrierFrequency))
+        // The profile is the source of truth: home sliders write straight into
+        // it, so starting a session needs no extra copying here.
+        svc.startMix(editablePhases, soundProfile)
         // Audible ambient layers belong to the room, not to the session: the
         // mixer sheet must show them as playing while the session runs.
         isAmbientPlaying = ambientVolumes.values.any { it > 0.001f }

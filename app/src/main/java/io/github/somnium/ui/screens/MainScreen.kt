@@ -955,7 +955,9 @@ private fun ControlsSection(viewModel: SomniumViewModel) {
                 Slider(
                     value = viewModel.noiseVolume,
                     onValueChange = { viewModel.noiseVolume = it },
-                    valueRange = 0f..0.5f,
+                    // Same range as the lab's bed level: one parameter, shown
+                    // in two places, so the two sliders must agree.
+                    valueRange = 0f..1f,
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(
                         thumbColor = colors.accentPrimary,
@@ -979,8 +981,7 @@ private fun ControlsSection(viewModel: SomniumViewModel) {
                 Slider(
                     value = viewModel.transitionTimeMs.toFloat(),
                     onValueChange = { viewModel.transitionTimeMs = it.toInt() },
-                    valueRange = 0f..3000f,
-                    steps = 5,
+                    valueRange = 0f..6000f,
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(
                         thumbColor = colors.accentPrimary,
