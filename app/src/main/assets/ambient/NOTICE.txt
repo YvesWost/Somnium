@@ -1,0 +1,23 @@
+Somnium ambient recordings - attribution and licences
+=====================================================
+
+The ambient layers in this directory are the original recordings shipped by
+Whisper Noise (https://gitlab.com/the-phoenix-project0/whisper-noise),
+Copyright (c) 2026 ilyas mutlu, MIT License. They are included here unchanged
+except for file naming.
+
+Provenance of the recordings themselves, as documented by Whisper Noise:
+
+- Nature and ambience recordings from Mixkit (https://mixkit.co/),
+  royalty-free sound effects licence (https://mixkit.co/license/):
+  birds, brook (stream), city traffic, coffee shop, countryside, crickets,
+  fireplace, heavy storm, horror ambience, rainforest, rain, thunder, train,
+  water, wind, ocean, winter wind.
+- Library ambience from Wikimedia Commons,
+  https://commons.wikimedia.org/wiki/File:20121112_TU_Delft_Library,_quiet_study_room_-_general_ambience_-_SoundCloud_-_el_mar.ogg
+  recorded at TU Delft Library by el mar, licensed under CC BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/).
+- Fan hum: synthetic, generated with ffmpeg by Whisper Noise.
+
+The coloured noises (white / pink / brown) are deliberately NOT bundled:
+Somnium synthesises them in the Noise bed, where the spectrum painter lives.

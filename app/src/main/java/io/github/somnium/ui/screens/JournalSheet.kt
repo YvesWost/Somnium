@@ -47,6 +47,7 @@ fun RatingDialog(
     var notes by remember { mutableStateOf("") }
 
     AlertDialog(
+        modifier = io.github.somnium.ui.components.dialogAppearModifier(),
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDark,
         title = {

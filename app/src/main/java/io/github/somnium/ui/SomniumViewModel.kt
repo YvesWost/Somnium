@@ -155,6 +155,9 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
     var showSaveDialog by mutableStateOf(false)
     var showJournal by mutableStateOf(false)
     var showRatingDialog by mutableStateOf(false)
+
+    /** Minutes actually played when a session was stopped by hand; null = full run. */
+    private var pendingJournalMinutes: Int? = null
     var showSettings by mutableStateOf(false)
     var showStatistics by mutableStateOf(false)
     var showMixer by mutableStateOf(false)
@@ -344,6 +347,9 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         private set
     var exportResult by mutableStateOf<String?>(null)
     var isExportError by mutableStateOf(false)
+
+    /** Container for the next export; AAC by default because WAV is huge. */
+    var exportFormat by mutableStateOf(io.github.somnium.audio.ExportFormat.M4A)
         private set
 
     private var sessionStartTime: Long = 0L
@@ -364,6 +370,18 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         svc.mix.onCompleted = {
             isPlaying = false
             isPaused = false
+            totalProgress = 1f
+            pendingJournalMinutes = null
+            showRatingDialog = true
+            recordCompletedSession()
+            // The session timeline ended; the room stays. Re-host the ambient
+            // layers on a bed so they keep playing after the tones finish.
+            if (svc.mix.hasAmbient() && !svc.mix.ambientMuted) {
+                svc.startAmbient()
+                isAmbientPlaying = true
+            } else {
+                isAmbientPlaying = false
+            }
         }
         svc.generator.onPhaseChanged = { idx ->
             currentPhaseIndex = idx
@@ -584,6 +602,9 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         sessionStartTime = System.currentTimeMillis()
         // The profile is the source of truth; carrier stays in sync with it.
         svc.startMix(editablePhases, soundProfile.copy(carrierHz = carrierFrequency))
+        // Audible ambient layers belong to the room, not to the session: the
+        // mixer sheet must show them as playing while the session runs.
+        isAmbientPlaying = ambientVolumes.values.any { it > 0.001f }
     }
 
     fun pause() {
@@ -600,11 +621,23 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
 
     fun stop() {
         val svc = service
-        val keepAmbient = isAmbientPlaying
+        val keepAmbient = isAmbientPlaying ||
+            (svc?.mix?.hasAmbient() == true && svc.mix.ambientMuted == false)
+        // A session ended by hand still deserves a journal entry: remember the
+        // minutes actually played so the rating dialog records real time.
+        if (isPlaying) {
+            val totalMinutes = editablePhases.sumOf { it.durationMinutes }
+            val elapsedMinutes = (totalProgress * totalMinutes).toInt()
+            if (elapsedMinutes >= 1) {
+                pendingJournalMinutes = elapsedMinutes
+                showRatingDialog = true
+            }
+        }
         svc?.stopPlayback()
         // The ambient bed promised to run independently of the session:
         // one bus means the session stop took it down too, so bring it back.
         if (keepAmbient) svc?.startAmbient()
+        isAmbientPlaying = keepAmbient
         isPlaying = false
         isPaused = false
         phaseProgress = 0f
@@ -628,7 +661,7 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
                 id = UUID.randomUUID().toString(),
                 presetName = activePresetName,
                 presetKey = selectedPreset?.key ?: selectedCustomPresetId,
-                totalDurationMinutes = editablePhases.sumOf { it.durationMinutes },
+                totalDurationMinutes = pendingJournalMinutes ?: editablePhases.sumOf { it.durationMinutes },
                 completedAt = System.currentTimeMillis(),
                 rating = rating,
                 moods = moods,
@@ -636,6 +669,7 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
                 soundFingerprint = io.github.somnium.data.fingerprintOf(soundProfile)
             )
             journalRepo.save(entry)
+            pendingJournalMinutes = null
             showRatingDialog = false
             showReviewPromptIfPending()
         }
@@ -650,9 +684,9 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { journalRepo.delete(id) }
     }
 
-    // --- WAV Export ---
+    // --- Audio Export ---
 
-    fun exportWav() {
+    fun exportAudio() {
         if (isExporting || !features.wavExportEnabled) return
         if (!requirePremium()) return
         isExporting = true
@@ -664,16 +698,30 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
             val timestamp = System.currentTimeMillis()
             val filename = "${name}_$timestamp"
 
-            val result = WavExporter().export(
-                context = getApplication(),
-                phases = editablePhases,
-                soundProfile = soundProfile,
-                ambientLevels = ambientVolumes.toMap(),
-                filename = filename,
-                rhythmPulsesAt = rhythmPulsesForExport(),
-                rhythmVolume = rhythmVolume,
-                onProgress = { exportProgress = it }
-            )
+            val result = if (exportFormat == io.github.somnium.audio.ExportFormat.WAV) {
+                WavExporter().export(
+                    context = getApplication(),
+                    phases = editablePhases,
+                    soundProfile = soundProfile,
+                    ambientLevels = ambientVolumes.toMap(),
+                    filename = filename,
+                    rhythmPulsesAt = rhythmPulsesForExport(),
+                    rhythmVolume = rhythmVolume,
+                    onProgress = { exportProgress = it }
+                )
+            } else {
+                io.github.somnium.audio.CompressedExporter().export(
+                    context = getApplication(),
+                    phases = editablePhases,
+                    soundProfile = soundProfile,
+                    ambientLevels = ambientVolumes.toMap(),
+                    filename = filename,
+                    format = exportFormat,
+                    rhythmPulsesAt = rhythmPulsesForExport(),
+                    rhythmVolume = rhythmVolume,
+                    onProgress = { exportProgress = it }
+                )
+            }
 
             isExporting = false
             isExportError = !result.success

@@ -33,6 +33,12 @@
     <!-- WAV Export -->
     <string name="wav_export">WAV-Export</string>
     <string name="wav_export_desc">Session als Audiodatei speichern</string>
+    <string name="audio_export">Audio exportieren</string>
+    <string name="audio_export_desc">WAV, M4A oder OGG nach Music/Somnium</string>
+    <string name="sound_water">Wasser</string>
+    <string name="settings_credits">Ton-Credits</string>
+    <string name="credits_title">Credits der Umgebungsgeräusche</string>
+    <string name="credits_body">Umgebungsgeräusche sind die Originalaufnahmen von Whisper Noise (MIT, © 2026 ilyas mutlu).\nNatur und Ambiente: Mixkit, royalty-free Lizenz.\nBibliothek: el mar, TU Delft, über Wikimedia Commons, CC BY 3.0.\nVentilator: synthetisch (ffmpeg).\nVollständiger Hinweis: assets/ambient/NOTICE.txt.</string>
     <string name="share_session">Session teilen</string>
     <string name="share_session_desc">Link zu dieser Session teilen</string>
     <string name="export">Exportieren</string>
@@ -209,6 +215,7 @@
     <string name="settings_theme">Design</string>
     <string name="lang_system">System</string>
     <string name="lang_de">Deutsch</string>
+    <string name="lang_zh">Chinesisch</string>
     <string name="lang_en">English</string>
     <string name="theme_system">System</string>
     <string name="theme_dark">Dunkel</string>

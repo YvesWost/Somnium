@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.StarRate
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -129,6 +131,44 @@ fun SettingsSheet(
                 selected = currentTheme.name,
                 onSelect = { onThemeChange(ThemeMode.valueOf(it)) }
             )
+
+            // The bundled recordings are other people's work; the licences
+            // (Mixkit royalty-free, one CC BY 3.0 file) ask for attribution.
+            Spacer(Modifier.height(20.dp))
+            var showCredits by remember { mutableStateOf(false) }
+            Surface(
+                onClick = { showCredits = true },
+                color = colors.overlay.copy(alpha = 0.05f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.settings_credits),
+                        fontSize = 13.sp,
+                        color = colors.onSurface
+                    )
+                }
+            }
+            if (showCredits) {
+                AlertDialog(
+                    modifier = io.github.somnium.ui.components.dialogAppearModifier(),
+                    onDismissRequest = { showCredits = false },
+                    confirmButton = {
+                        TextButton(onClick = { showCredits = false }) {
+                            Text(stringResource(R.string.close))
+                        }
+                    },
+                    title = { Text(stringResource(R.string.credits_title)) },
+                    text = { Text(stringResource(R.string.credits_body), fontSize = 13.sp) },
+                    containerColor = colors.surfaceDark,
+                    titleContentColor = colors.accentPrimary,
+                    textContentColor = colors.onSurface
+                )
+            }
 
             // Only builds with a store listing can be rated - the FOSS flavour
             // ships under a different application id and is not on Play.

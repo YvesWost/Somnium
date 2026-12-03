@@ -149,14 +149,17 @@ class MixEngine(private val sampleRate: Int = 44100) {
         bedOnly = true
     }
 
+    /**
+     * Pause freezes the session timeline only. The AudioTrack keeps running
+     * and the render loop keeps writing ambient-only buffers, so the room the
+     * listener is in does not go silent when the tones pause.
+     */
     fun pause() {
         isPaused = true
-        audioTrack?.pause()
     }
 
     fun resume() {
         isPaused = false
-        audioTrack?.play()
     }
 
     fun stop() {
@@ -229,7 +232,32 @@ class MixEngine(private val sampleRate: Int = 44100) {
 
             while (phaseSampleCount < phaseSamples && active()) {
                 if (isPaused) {
-                    try { Thread.sleep(50) } catch (_: InterruptedException) { return }
+                    // Ambient-only pass: no phase advance, no breath modulation,
+                    // no tone - but warmth, limiter and the sleep-timer fade
+                    // still treat the bed exactly like the live mix does.
+                    val p = profile
+                    ambient.suppressTransients = suppressTransients || p.suppressTransients
+                    io.github.somnium.data.AmbientSound.entries.forEach { s ->
+                        ambient.setVolume(s, ambientVolumes[s] ?: 0f)
+                    }
+                    val frames = framesPerBuffer
+                    for (i in 0 until frames) {
+                        if (ambientOn && !ambientMuted) {
+                            ambient.next(amb)
+                        } else {
+                            amb[0] = 0f
+                            amb[1] = 0f
+                        }
+                        mix[0] = amb[0]
+                        mix[1] = amb[1]
+                        warmthFilter.process(mix, p.warmth)
+                        val env = p.masterVolume * fadeScale
+                        val l = softClip(mix[0] * env)
+                        val r = softClip(mix[1] * env)
+                        buffer[i * 2] = (l.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                        buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                    }
+                    track.write(buffer, 0, frames * 2)
                     continue
                 }
 
@@ -406,6 +434,9 @@ class MixEngine(private val sampleRate: Int = 44100) {
         io.github.somnium.data.AmbientSound.entries.forEach { s ->
             ambient.setVolume(s, ambientLevels[s] ?: 0f)
         }
+        // Recordings must be resident before the first buffer, otherwise the
+        // export would drop layers the live bus plays.
+        AmbientAssets.prepare(ambientLevels)
         if (p.noiseColor == NoiseColor.CUSTOM) noise.setSpectrum(p.spectrum)
         else noise.useColor(p.noiseColor)
 

@@ -74,6 +74,12 @@ android {
         compose = true
     }
 
+    // Ambient recordings must stay uncompressed so MediaExtractor can read
+    // them straight from the APK via AssetFileDescriptor.
+    androidResources {
+        noCompress += "mp3"
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

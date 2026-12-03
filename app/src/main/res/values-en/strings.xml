@@ -33,11 +33,17 @@
     <!-- WAV Export -->
     <string name="wav_export">WAV Export</string>
     <string name="wav_export_desc">Save session as audio file</string>
+    <string name="audio_export">Export audio</string>
+    <string name="audio_export_desc">WAV, M4A or OGG into Music/Somnium</string>
+    <string name="sound_water">Water</string>
+    <string name="settings_credits">Sound credits</string>
+    <string name="credits_title">Ambient sound credits</string>
+    <string name="credits_body">Ambient recordings are the original files from Whisper Noise (MIT, © 2026 ilyas mutlu).\nNature and ambience: Mixkit royalty-free licence.\nLibrary: el mar, TU Delft, via Wikimedia Commons, CC BY 3.0.\nFan hum: synthetic (ffmpeg).\nFull notice: assets/ambient/NOTICE.txt.</string>
     <string name="share_session">Share Session</string>
     <string name="share_session_desc">Share a link to this session</string>
     <string name="export">Export</string>
     <string name="share">Share</string>
-    <string name="share_subject">DeepWave Session</string>
+    <string name="share_subject">Somnium session</string>
     <string name="share_via">Share session</string>
     <string name="export_success">Exported: %1$s</string>
     <string name="export_error">Error: %1$s</string>
@@ -113,9 +119,9 @@
     <string name="band_gamma">Gamma (&gt; 30 Hz)</string>
 
     <!-- Notification -->
-    <string name="notif_channel_name">DeepWave Playback</string>
+    <string name="notif_channel_name">Somnium playback</string>
     <string name="notif_channel_desc">Shows current playback status</string>
-    <string name="notif_title">DeepWave</string>
+    <string name="notif_title">Somnium</string>
     <string name="notif_playing">Session playing…</string>
 
     <!-- Preset Categories -->
@@ -209,6 +215,7 @@
     <string name="settings_theme">Theme</string>
     <string name="lang_system">System</string>
     <string name="lang_de">Deutsch</string>
+    <string name="lang_zh">Chinese</string>
     <string name="lang_en">English</string>
     <string name="theme_system">System</string>
     <string name="theme_dark">Dark</string>
@@ -260,8 +267,8 @@
     <string name="sound_brown">Brown noise</string>
 
     <!-- Onboarding (first-launch walkthrough) -->
-    <string name="onboarding_1_title">Welcome to DeepWave</string>
-    <string name="onboarding_1_body">DeepWave plays two slightly different tones – one per ear. Your brain hears the difference as a rhythm and follows it. It works best with headphones.</string>
+    <string name="onboarding_1_title">Welcome to Somnium</string>
+    <string name="onboarding_1_body">Somnium plays two slightly different tones – one per ear. Your brain hears the difference as a rhythm and follows it. It works best with headphones.</string>
     <string name="onboarding_2_title">Sessions on your own arc</string>
     <string name="onboarding_2_body">Pick a preset or build your own session: every phase with its own frequency and length. The curve at the top shows the whole arc.</string>
     <string name="onboarding_3_title">Für Schlaf, Fokus und Meditation</string>
@@ -275,8 +282,8 @@
     <string name="settings_feedback">Feedback</string>
     <string name="rate_app">Rate app</string>
     <string name="rate_app_desc">Leave a review on the Play Store</string>
-    <string name="review_prompt_title">Enjoying DeepWave?</string>
-    <string name="review_prompt_body">If DeepWave helps you fall asleep, focus or unwind, a short review would mean a lot. It is how other people find the app in the first place.</string>
+    <string name="review_prompt_title">Enjoying Somnium?</string>
+    <string name="review_prompt_body">If Somnium helps you fall asleep, focus or unwind, a short review would mean a lot. It is how other people find the app in the first place.</string>
     <string name="review_prompt_rate">Rate now</string>
     <string name="review_prompt_dismiss">No thanks</string>
 
@@ -380,7 +387,7 @@
     <string name="wake_rings_in_minutes">Rings in %1$d min</string>
     <string name="wake_waiting_permission">Waiting for permission</string>
     <string name="wake_exact_title">Wake on time</string>
-    <string name="wake_exact_body">To ring on the minute, DeepWave needs the “Alarms &amp; reminders” permission. Turn it on on the next screen – the alarm becomes active automatically afterwards.</string>
+    <string name="wake_exact_body">To ring on the minute, Somnium needs the “Alarms &amp; reminders” permission. Turn it on on the next screen – the alarm becomes active automatically afterwards.</string>
     <string name="wake_exact_open">Open setting</string>
     <string name="wake_exact_missing">“Alarms &amp; reminders” permission is missing – your alarms will only ring once it is granted.</string>
     <string name="wake_fullscreen_missing">Full-screen alarm is turned off. The alarm still rings, but only as a notification.</string>
@@ -390,7 +397,7 @@
     <string name="sleep_wake_teaser">Wake gently tomorrow → Sound alarm</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
     <!-- Premium (free download since 1.4.0) -->
-    <string name="premium_header">DeepWave Premium</string>
+    <string name="premium_header">Somnium Premium</string>
     <string name="premium_intro">Unlock once, keep it forever – no subscription, no ads, no account.</string>
     <string name="premium_feature_presets">Premium presets for sleep, focus and relaxation</string>
     <string name="premium_feature_mixer">Ambient mixer with 8 sounds and sleep timer</string>

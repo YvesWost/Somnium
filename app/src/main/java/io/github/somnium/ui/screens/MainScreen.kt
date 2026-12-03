@@ -10,10 +10,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -56,6 +61,7 @@ import android.widget.Toast
 import io.github.somnium.FeatureFlagsImpl
 import io.github.somnium.R
 import io.github.somnium.audio.ToneEngine
+import io.github.somnium.audio.ExportFormat
 import io.github.somnium.billing.PurchaseResult
 import io.github.somnium.data.CustomPreset
 import io.github.somnium.data.PresetCategory
@@ -65,6 +71,18 @@ import io.github.somnium.ui.components.FrequencyCurve
 import io.github.somnium.ui.components.WaveformVisualizer
 import io.github.somnium.ui.theme.LocalSomniumColors
 import io.github.somnium.ui.theme.TitleFont
+
+// Shared open/close motion for every sheet and dialog: nothing may simply
+// pop onto the screen any more. Sheets rise from the bottom, full-screen
+// overlays glide a shorter distance, dialogs scale in from slightly small.
+private val sheetEnter: EnterTransition =
+    fadeIn(tween(200)) + slideInVertically(tween(280)) { it / 4 }
+private val sheetExit: ExitTransition =
+    fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 4 }
+private val overlayEnter: EnterTransition =
+    fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 6 }
+private val overlayExit: ExitTransition =
+    fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 6 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -630,7 +648,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
             )
         }
 
-        if (viewModel.showJournal) {
+        AnimatedVisibility(visible = viewModel.showJournal, enter = overlayEnter, exit = overlayExit) {
             JournalOverlay(
                 entries = journalEntries,
                 onDelete = { viewModel.deleteJournalEntry(it) },
@@ -638,7 +656,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
             )
         }
 
-        if (viewModel.showSettings) {
+        AnimatedVisibility(visible = viewModel.showSettings, enter = sheetEnter, exit = sheetExit) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
@@ -661,14 +679,14 @@ fun MainScreen(viewModel: SomniumViewModel) {
             }
         }
 
-        if (viewModel.showStatistics) {
+        AnimatedVisibility(visible = viewModel.showStatistics, enter = overlayEnter, exit = overlayExit) {
             StatisticsOverlay(
                 entries = journalEntries,
                 onClose = { viewModel.showStatistics = false }
             )
         }
 
-        if (viewModel.showSoundLab) {
+        AnimatedVisibility(visible = viewModel.showSoundLab, enter = sheetEnter, exit = sheetExit) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
@@ -685,7 +703,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
             }
         }
 
-        if (viewModel.showMixer) {
+        AnimatedVisibility(visible = viewModel.showMixer, enter = sheetEnter, exit = sheetExit) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
@@ -714,7 +732,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
             }
         }
 
-        if (viewModel.showRhythm) {
+        AnimatedVisibility(visible = viewModel.showRhythm, enter = sheetEnter, exit = sheetExit) {
             val rhythmContext = LocalContext.current
             val rhythmOwned by viewModel.rhythmLayerOwned.collectAsState()
             val rhythmPrice by viewModel.rhythmLayerPrice.collectAsState()
@@ -780,7 +798,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
             }
         }
 
-        if (wakeVm.showSheet) {
+        AnimatedVisibility(visible = wakeVm.showSheet, enter = sheetEnter, exit = sheetExit) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter
@@ -795,7 +813,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
             }
         }
 
-        if (viewModel.showPremium) {
+        AnimatedVisibility(visible = viewModel.showPremium, enter = sheetEnter, exit = sheetExit) {
             val prices by viewModel.prices.collectAsState()
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -819,7 +837,11 @@ fun MainScreen(viewModel: SomniumViewModel) {
         }
 
         // Last in the Box so the walkthrough covers everything on first launch.
-        if (viewModel.showOnboarding) {
+        AnimatedVisibility(
+            visible = viewModel.showOnboarding,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(200))
+        ) {
             OnboardingOverlay(onFinish = { viewModel.finishOnboarding() })
         }
     }
@@ -837,6 +859,7 @@ private fun ReviewPromptDialog(
     val colors = LocalSomniumColors.current
 
     AlertDialog(
+        modifier = io.github.somnium.ui.components.dialogAppearModifier(),
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceVariant,
         icon = {
@@ -978,6 +1001,25 @@ private fun ControlsSection(viewModel: SomniumViewModel) {
 }
 
 @Composable
+private fun ExportFormatChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = LocalSomniumColors.current
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) colors.accentPrimary.copy(alpha = 0.22f) else colors.overlay.copy(alpha = 0.06f),
+        border = if (selected) androidx.compose.foundation.BorderStroke(1.dp, colors.accentPrimary) else null
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) colors.accentPrimary else colors.onSurfaceMuted
+        )
+    }
+}
+
+@Composable
 private fun WavExportSection(viewModel: SomniumViewModel) {
     val colors = LocalSomniumColors.current
     val access by viewModel.access.collectAsState()
@@ -995,7 +1037,7 @@ private fun WavExportSection(viewModel: SomniumViewModel) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         stringResource(
-                            if (FeatureFlagsImpl.wavExportEnabled) R.string.wav_export
+                            if (FeatureFlagsImpl.wavExportEnabled) R.string.audio_export
                             else R.string.share_session
                         ),
                         fontSize = 12.sp,
@@ -1004,7 +1046,7 @@ private fun WavExportSection(viewModel: SomniumViewModel) {
                     )
                     Text(
                         stringResource(
-                            if (FeatureFlagsImpl.wavExportEnabled) R.string.wav_export_desc
+                            if (FeatureFlagsImpl.wavExportEnabled) R.string.audio_export_desc
                             else R.string.share_session_desc
                         ),
                         fontSize = 11.sp,
@@ -1047,7 +1089,7 @@ private fun WavExportSection(viewModel: SomniumViewModel) {
                             )
                         } else {
                             FilledIconButton(
-                                onClick = { viewModel.exportWav() },
+                                onClick = { viewModel.exportAudio() },
                                 modifier = Modifier.size(36.dp),
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = colors.accentPrimary.copy(alpha = 0.15f)
@@ -1061,6 +1103,23 @@ private fun WavExportSection(viewModel: SomniumViewModel) {
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ExportFormatChip("WAV", viewModel.exportFormat == ExportFormat.WAV) {
+                    viewModel.exportFormat = ExportFormat.WAV
+                }
+                ExportFormatChip("M4A", viewModel.exportFormat == ExportFormat.M4A) {
+                    viewModel.exportFormat = ExportFormat.M4A
+                }
+                // Opus-in-OGG muxing only exists from API 29; below that the
+                // option would fail at export time, so it is not offered.
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    ExportFormatChip("OGG", viewModel.exportFormat == ExportFormat.OGG) {
+                        viewModel.exportFormat = ExportFormat.OGG
                     }
                 }
             }

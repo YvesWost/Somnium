@@ -8,8 +8,8 @@ import io.github.somnium.data.AmbientSound
  * Standalone ambient player for the wake alarm, which must sound even when no
  * session is running. It owns a track because the alarm is a separate
  * playback path, but the sound itself comes from [AmbientVoice] - the same
- * synthesis the mix bus uses - so the alarm and the mixer never disagree
- * about what "rain" or "crickets" sound like.
+ * bundled recordings the mix bus loops - so the alarm and the mixer never
+ * disagree about what "rain" or "crickets" sound like.
  */
 class AmbientEngine(private val sampleRate: Int = 44100) {
 

@@ -25,6 +25,12 @@
     <string name="transition_time">过渡</string>
     <string name="wav_export">WAV 导出</string>
     <string name="wav_export_desc">把会话保存为音频文件</string>
+    <string name="audio_export">导出音频</string>
+    <string name="audio_export_desc">WAV / M4A / OGG，存入 Music/Somnium</string>
+    <string name="sound_water">流水</string>
+    <string name="settings_credits">声音素材署名</string>
+    <string name="credits_title">环境声素材署名</string>
+    <string name="credits_body">环境声采用 Whisper Noise 原录音（MIT，© 2026 ilyas mutlu）。\n自然与环境录音：Mixkit 免版税许可。\n图书馆：el mar（TU Delft），Wikimedia Commons，CC BY 3.0。\n风扇声：ffmpeg 合成。\n完整声明见 assets/ambient/NOTICE.txt。</string>
     <string name="share_session">分享会话</string>
     <string name="share_session_desc">分享此会话的链接</string>
     <string name="export">导出</string>

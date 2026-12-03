@@ -425,6 +425,7 @@ fun SavePresetDialog(
     var name by remember { mutableStateOf(initialName) }
 
     AlertDialog(
+        modifier = io.github.somnium.ui.components.dialogAppearModifier(),
         onDismissRequest = onDismiss,
         containerColor = colors.surfaceDark,
         title = {

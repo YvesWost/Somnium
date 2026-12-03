@@ -46,6 +46,11 @@ class WavExporter {
                 put(MediaStore.Audio.Media.DISPLAY_NAME, wavFilename)
                 put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
                 put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Somnium")
+                put(MediaStore.Audio.Media.TITLE, filename)
+                put(MediaStore.Audio.Media.ARTIST, "Somnium")
+                put(MediaStore.Audio.Media.ALBUM, "Somnium Sessions")
+                put(MediaStore.Audio.Media.DURATION, phases.sumOf { it.durationMinutes } * 60_000L)
+                put(MediaStore.Audio.Media.IS_PENDING, 1)
             }
 
             val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
@@ -84,6 +89,8 @@ class WavExporter {
                 dos.flush()
             } ?: return@withContext ExportResult(false, wavFilename, context.getString(R.string.export_file_error))
 
+            val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
+            context.contentResolver.update(uri, done, null, null)
             ExportResult(true, wavFilename)
         } catch (e: Exception) {
             ExportResult(false, filename, e.message)

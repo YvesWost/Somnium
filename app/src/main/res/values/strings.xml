@@ -33,6 +33,12 @@
     <!-- WAV Export -->
     <string name="wav_export">WAV Export</string>
     <string name="wav_export_desc">Save session as audio file</string>
+    <string name="audio_export">Export audio</string>
+    <string name="audio_export_desc">WAV, M4A or OGG into Music/Somnium</string>
+    <string name="sound_water">Water</string>
+    <string name="settings_credits">Sound credits</string>
+    <string name="credits_title">Ambient sound credits</string>
+    <string name="credits_body">Ambient recordings are the original files from Whisper Noise (MIT, © 2026 ilyas mutlu).\nNature and ambience: Mixkit royalty-free licence.\nLibrary: el mar, TU Delft, via Wikimedia Commons, CC BY 3.0.\nFan hum: synthetic (ffmpeg).\nFull notice: assets/ambient/NOTICE.txt.</string>
     <string name="share_session">Share Session</string>
     <string name="share_session_desc">Share a link to this session</string>
     <string name="export">Export</string>
