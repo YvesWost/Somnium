@@ -474,4 +474,18 @@
     <string name="lab_breath_follow">Der Atemführung folgen</string>
     <string name="lab_breath_follow_hint">Das Rauschen schwillt im selben Takt wie die Animation – Hören und Sehen werden ein Signal.</string>
     <string name="lab_ambient_hint">Diese Schichten gehen in denselben Mix ein: Wärme, Schwellen und Begrenzer gelten für alle.</string>
+    <string name="lab_breath_follow_active">An die Führung unten gekoppelt Â· %1$.0f s pro Zyklus</string>
+    <string name="sound_birds">Vögel</string>
+    <string name="sound_crickets">Grillen</string>
+    <string name="sound_fan">Ventilator</string>
+    <string name="sound_thunder">Donner</string>
+    <string name="sound_storm">Schweres Gewitter</string>
+    <string name="sound_train">Zug</string>
+    <string name="sound_traffic">Stadtverkehr</string>
+    <string name="sound_cafe">Café</string>
+    <string name="sound_library">Bibliothek</string>
+    <string name="sound_countryside">Landleben</string>
+    <string name="sound_rainforest">Regenwald</string>
+    <string name="sound_winter_wind">Winterwind</string>
+    <string name="sound_horror">Dunkles Dröhnen</string>
 </resources>

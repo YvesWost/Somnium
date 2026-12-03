@@ -168,6 +168,28 @@ class BreathWave(private val sampleRate: Int) {
     fun position(): Float = phase.toFloat()
 }
 
+/**
+ * Gain for the guided breath shape: rise on inhale, plateau on the hold,
+ * fall on exhale, rest at the bottom. [phases] holds inhale, hold1, exhale,
+ * hold2 in seconds; zero-length phases are skipped. Pure on purpose so the
+ * bed, the guide and any test can share one curve.
+ */
+fun breathEnvelopeGain(phases: List<Float>, elapsedSec: Double, depth: Float): Float {
+    val total = phases.sum()
+    if (total <= 0.01f || depth <= 0.0001f) return 1f
+    val d = depth.coerceIn(0f, 1f)
+    var offset = elapsedSec % total.toDouble()
+    if (offset < 0) offset += total
+    fun ease(t: Double): Float = (0.5 - 0.5 * Math.cos(Math.PI * t.coerceIn(0.0, 1.0))).toFloat()
+    var dur = phases.getOrElse(0) { 0f }.toDouble()
+    if (dur > 0) { if (offset < dur) return (1f - d) + d * ease(offset / dur); offset -= dur }
+    dur = phases.getOrElse(1) { 0f }.toDouble()
+    if (dur > 0) { if (offset < dur) return 1f; offset -= dur }
+    dur = phases.getOrElse(2) { 0f }.toDouble()
+    if (dur > 0) { if (offset < dur) return 1f - d * ease(offset / dur); offset -= dur }
+    return 1f - d
+}
+
 /** Exponential fade-out, 30 dB over the ramp (Metiq's curve). */
 fun fadeOutGain(progress: Float): Float =
     if (progress >= 1f) 0f else 10f.pow(-3f * progress.coerceAtLeast(0f))

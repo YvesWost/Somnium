@@ -200,8 +200,19 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
     var soundProfile by mutableStateOf(io.github.somnium.data.SoundProfile())
 
     fun updateSoundProfile(p: io.github.somnium.data.SoundProfile) {
+        if (p.followBreathingGuide && !soundProfile.followBreathingGuide) {
+            breathFreeEpoch = SystemClock.elapsedRealtime()
+        }
         val resolved = if (p.followBreathingGuide) {
-            p.copy(breathPeriodSec = breathPattern.totalSeconds.toFloat())
+            p.copy(
+                breathPeriodSec = breathPattern.totalSeconds.toFloat(),
+                breathPhases = listOf(
+                    breathPattern.inhale.toFloat(),
+                    breathPattern.hold1.toFloat(),
+                    breathPattern.exhale.toFloat(),
+                    breathPattern.hold2.toFloat()
+                )
+            )
         } else p
         soundProfile = resolved
         carrierFrequency = resolved.carrierHz
@@ -390,6 +401,10 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         isRhythmPlaying = svc.rhythm.isPlaying
         svc.spokenCuesEnabled = rhythmCuesEnabled
         svc.onExternalPause = { pause() }
+        svc.mix.breathClock = {
+            if (isBreathRunning) breathElapsedMillis()
+            else SystemClock.elapsedRealtime() - breathFreeEpoch
+        }
         svc.onRhythmStepChanged = { step, remaining ->
             rhythmCurrentStep = step
             rhythmRemainingSec = remaining
@@ -560,6 +575,7 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
 
     fun play() {
         val svc = service ?: return
+        breathFreeEpoch = SystemClock.elapsedRealtime()
         isPlaying = true
         isPaused = false
         currentPhaseIndex = 0
@@ -644,17 +660,15 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
         exportResult = null
 
         viewModelScope.launch {
-            val name = activePresetName.replace(Regex("[^a-zA-Z0-9äöüÄÖÜß _-]"), "")
+            val name = activePresetName.replace(Regex("[^\\p{L}\\p{N} _-]"), "").ifBlank { "Somnium" }
             val timestamp = System.currentTimeMillis()
             val filename = "${name}_$timestamp"
 
             val result = WavExporter().export(
                 context = getApplication(),
                 phases = editablePhases,
-                carrier = carrierFrequency,
-                volume = masterVolume,
-                noiseVolume = noiseVolume,
-                transitionMs = transitionTimeMs,
+                soundProfile = soundProfile,
+                ambientLevels = ambientVolumes.toMap(),
                 filename = filename,
                 rhythmPulsesAt = rhythmPulsesForExport(),
                 rhythmVolume = rhythmVolume,
@@ -678,7 +692,7 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun importFromUri(uri: Uri): Boolean {
-        if (uri.scheme != "binauralbeats" || uri.host != "session") return false
+        if ((uri.scheme != "somnium" && uri.scheme != "binauralbeats") || uri.host != "session") return false
         try {
             uri.getQueryParameter("carrier")?.toFloatOrNull()?.let { carrierFrequency = it }
             val phasesStr = uri.getQueryParameter("phases") ?: return false
@@ -768,6 +782,9 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
 
     /** Start of the breath on the wall clock, used when no track is playing. */
     private var breathStartedAt = 0L
+
+    /** Free-running breath epoch for follow mode while the guide is stopped. */
+    private var breathFreeEpoch = 0L
 
     /**
      * How far into the breath we are.

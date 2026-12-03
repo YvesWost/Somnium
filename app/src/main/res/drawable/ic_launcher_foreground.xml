@@ -1,13 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two tones, left and right ear, mirrored so that together they draw the
-     beat's envelope. Kept inside the 66 dp safe zone (x 24..84, y 29..79). -->
+<!-- Somnium: a crescent moon cradling three sound arcs. Ember lamp on night.
+     Kept inside the 66 dp safe zone (x 24..84, y 24..84). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:pathData="M24,54 C31.2,68.6667 36.8,68.6667 44,54 C51.2,28.6667 56.8,28.6667 64,54 C71.2,68.6667 76.8,68.6667 84,54" android:strokeColor="#F1E9F4" android:strokeAlpha="0.85"
-        android:strokeWidth="3.5" android:strokeLineCap="round" android:fillColor="#00000000" />
-    <path android:pathData="M24,54 C31.2,39.3333 36.8,39.3333 44,54 C51.2,79.3333 56.8,79.3333 64,54 C71.2,39.3333 76.8,39.3333 84,54" android:strokeColor="#E07BDE"
-        android:strokeWidth="5.5" android:strokeLineCap="round" android:fillColor="#00000000" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,34 A24,24 0 1,0 54,74 A30,30 0 0,0 54,34 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="44" android:startY="34" android:endX="62" android:endY="74"
+                android:startColor="#FFB35C" android:endColor="#FF7E45"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M64.31,44.99 A11,11 0 0,1 64.31,63.01" android:strokeAlpha="1.0" android:strokeWidth="3.2"
+        android:strokeLineCap="round" android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="64" android:startY="40" android:endX="80" android:endY="68"
+                android:startColor="#FFB35C" android:endColor="#FF7E45"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M67.46,40.48 A16.5,16.5 0 0,1 67.46,67.52" android:strokeAlpha="0.8" android:strokeWidth="3.2"
+        android:strokeLineCap="round" android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="64" android:startY="40" android:endX="80" android:endY="68"
+                android:startColor="#FFB35C" android:endColor="#FF7E45"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M70.62,35.98 A22,22 0 0,1 70.62,72.02" android:strokeAlpha="0.55" android:strokeWidth="3.2"
+        android:strokeLineCap="round" android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="64" android:startY="40" android:endX="80" android:endY="68"
+                android:startColor="#FFB35C" android:endColor="#FF7E45"/>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFD9A0" android:fillAlpha="0.9"
+        android:pathData="M74,30 m-1.8,0 a1.8,1.8 0 1,1 3.6,0 a1.8,1.8 0 1,1 -3.6,0" />
+    <path android:fillColor="#FFD9A0" android:fillAlpha="0.5"
+        android:pathData="M36,32 m-1.2,0 a1.2,1.2 0 1,1 2.4,0 a1.2,1.2 0 1,1 -2.4,0" />
 </vector>

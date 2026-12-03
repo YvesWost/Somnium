@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +86,7 @@ fun SoundLabSheet(
 ) {
     val colors = LocalSomniumColors.current
 
+    var drawingSpectrum by remember { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = colors.surfaceDark,
@@ -93,7 +95,7 @@ fun SoundLabSheet(
         Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState(), enabled = !drawingSpectrum)
                 .padding(horizontal = 16.dp)
                 .padding(top = 14.dp, bottom = 28.dp)
         ) {
@@ -251,7 +253,8 @@ fun SoundLabSheet(
                         Spacer(Modifier.height(10.dp))
                         SpectrumEditor(
                             bars = profile.spectrum,
-                            onChange = { onChange(profile.copy(spectrum = it)) }
+                            onChange = { onChange(profile.copy(spectrum = it)) },
+                            onDrawingChange = { drawingSpectrum = it }
                         )
                     }
                 }
@@ -273,7 +276,11 @@ fun SoundLabSheet(
                     checked = profile.followBreathingGuide,
                     onToggle = { onChange(profile.copy(followBreathingGuide = it)) }
                 )
-                Hint(stringResource(R.string.lab_breath_follow_hint))
+                if (profile.followBreathingGuide) {
+                    Hint(stringResource(R.string.lab_breath_follow_active, profile.breathPhases.sum()))
+                } else {
+                    Hint(stringResource(R.string.lab_breath_follow_hint))
+                }
                 Spacer(Modifier.height(6.dp))
                 if (!profile.followBreathingGuide) {
                     LampSlider(
@@ -287,7 +294,7 @@ fun SoundLabSheet(
                 LampSlider(
                     title = stringResource(R.string.lab_breath_depth),
                     value = profile.breathDepth,
-                    range = 0f..0.5f,
+                    range = 0f..0.9f,
                     valueText = { "${(it * 100).toInt()}%" },
                     onChange = { onChange(profile.copy(breathDepth = it)) }
                 )
@@ -531,9 +538,14 @@ private fun AccentSwatches(selected: AccentPalette, onSelect: (AccentPalette) ->
 
 /** 32-band curve editor; drag to draw. */
 @Composable
-private fun SpectrumEditor(bars: List<Float>, onChange: (List<Float>) -> Unit) {
+private fun SpectrumEditor(
+    bars: List<Float>,
+    onChange: (List<Float>) -> Unit,
+    onDrawingChange: (Boolean) -> Unit = {}
+) {
     val colors = LocalSomniumColors.current
     val count = SpectrumSpec.BAND_COUNT
+    val latestBars by rememberUpdatedState(bars)
     Column {
         Hint(stringResource(R.string.lab_spectrum_hint))
         Spacer(Modifier.height(8.dp))
@@ -544,24 +556,30 @@ private fun SpectrumEditor(bars: List<Float>, onChange: (List<Float>) -> Unit) {
                 .clip(RoundedCornerShape(14.dp))
                 .background(colors.raised)
                 .padding(8.dp)
-                .pointerInput(bars) {
+                .pointerInput(count) {
                     fun apply(offset: androidx.compose.ui.geometry.Offset) {
                         val w = size.width.toFloat()
                         val h = size.height.toFloat()
                         val idx = ((offset.x / w) * count).toInt().coerceIn(0, count - 1)
                         val v = (1f - offset.y / h).coerceIn(0f, 1f)
-                        if (bars.size == count) {
-                            val next = bars.toMutableList()
+                        val current = latestBars
+                        if (current.size == count) {
+                            val next = current.toMutableList()
                             next[idx] = v
                             onChange(next)
                         }
                     }
                     awaitEachGesture {
-                        val down = awaitFirstDown()
-                        apply(down.position)
-                        drag(down.id) { change ->
-                            apply(change.position)
-                            change.consume()
+                        try {
+                            val down = awaitFirstDown()
+                            onDrawingChange(true)
+                            apply(down.position)
+                            drag(down.id) { change ->
+                                apply(change.position)
+                                change.consume()
+                            }
+                        } finally {
+                            onDrawingChange(false)
                         }
                     }
                 },

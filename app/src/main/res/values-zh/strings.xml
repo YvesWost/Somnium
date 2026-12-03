@@ -397,4 +397,18 @@
     <string name="lab_breath_follow">跟随呼吸引导</string>
     <string name="lab_breath_follow_hint">让底床的起伏与下方动画走同一个时钟，听到的和看到的是同一个节拍。</string>
     <string name="lab_ambient_hint">这里加的声音会并入同一个混音：共用温暖度、起伏与限幅，节拍可以压在它们全部之下。</string>
+    <string name="lab_breath_follow_active">与下方引导同相 · 每轮 %1$.0f 秒</string>
+    <string name="sound_birds">鸟鸣</string>
+    <string name="sound_crickets">蟋蟀</string>
+    <string name="sound_fan">风扇</string>
+    <string name="sound_thunder">雷声</string>
+    <string name="sound_storm">暴风雨</string>
+    <string name="sound_train">火车</string>
+    <string name="sound_traffic">城市车流</string>
+    <string name="sound_cafe">咖啡馆</string>
+    <string name="sound_library">图书馆</string>
+    <string name="sound_countryside">乡野</string>
+    <string name="sound_rainforest">雨林</string>
+    <string name="sound_winter_wind">冬风</string>
+    <string name="sound_horror">暗黑低鸣</string>
 </resources>

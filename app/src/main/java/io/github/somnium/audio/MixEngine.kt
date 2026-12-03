@@ -50,6 +50,8 @@ class MixEngine(private val sampleRate: Int = 44100) {
     var onProgressUpdate: ((Int, Float, Float) -> Unit)? = null
     var onCompleted: (() -> Unit)? = null
 
+    private val framesPerBuffer get() = bufferSize / 4
+
     private val bufferSize = AudioTrack.getMinBufferSize(
         sampleRate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
     ).coerceAtLeast(sampleRate)
@@ -75,6 +77,9 @@ class MixEngine(private val sampleRate: Int = 44100) {
 
     /** Concentration scenes drop the random one-off events. */
     @Volatile var suppressTransients: Boolean = false
+
+    /** Shared breath clock (ms). Same source the visual guide reads. */
+    @Volatile var breathClock: (() -> Long)? = null
 
     fun setAmbientVolume(sound: io.github.somnium.data.AmbientSound, v: Float) {
         ambientVolumes[sound] = v.coerceIn(0f, 1f)
@@ -295,7 +300,11 @@ class MixEngine(private val sampleRate: Int = 44100) {
                     }
 
                     // Slow swell of the whole bed; also the audible breathing cue.
-                    val breathGain = breath.next(p.breathPeriodSec, p.breathDepth)
+                    val breathGain = if (p.followBreathingGuide && breathClock != null) {
+                        breathEnvelopeGain(p.breathPhases, breathClock!!.invoke() / 1000.0, p.breathDepth)
+                    } else {
+                        breath.next(p.breathPeriodSec, p.breathDepth)
+                    }
                     bedL *= breathGain
                     bedR *= breathGain
 
@@ -354,6 +363,148 @@ class MixEngine(private val sampleRate: Int = 44100) {
             isPlaying = false
             onCompleted?.invoke()
         }
+    }
+
+    /**
+     * Offline twin of [render]: same voices, same order, same curves, so an
+     * exported WAV is the sound the bus plays rather than a second
+     * implementation of it. [breathElapsedSec] maps session seconds onto the
+     * breath clock; live playback hands in the shared guide clock, an export
+     * starts its breath at zero.
+     */
+    fun renderOffline(
+        phases: List<Phase>,
+        p: SoundProfile,
+        ambientLevels: Map<io.github.somnium.data.AmbientSound, Float>,
+        breathElapsedSec: (Double) -> Double,
+        beatFrequencyAt: ((Double) -> Double)? = null,
+        rhythmPulsesAt: ((Int) -> List<io.github.somnium.data.RhythmPulse>)? = null,
+        rhythmVolume: Float = 0f,
+        onChunk: (ShortArray, Int) -> Unit,
+        onProgress: (Float) -> Unit = {}
+    ) {
+        val toneA = ToneVoice(sampleRate)
+        val toneB = ToneVoice(sampleRate)
+        val noise = NoiseVoice(sampleRate)
+        val ambient = AmbientVoice(sampleRate)
+        val warmthFilter = WarmthFilter(sampleRate)
+        val breath = BreathWave(sampleRate)
+        val rhythmScheduler = PulseScheduler(sampleRate)
+        val rhythmVoice = ClickVoice(sampleRate)
+        val tone = FloatArray(2)
+        val toneOld = FloatArray(2)
+        val bed = FloatArray(2)
+        val amb = FloatArray(2)
+        val mix = FloatArray(2)
+        val xf = FloatArray(2)
+        val buffer = ShortArray(framesPerBuffer * 2)
+        var modPhase = 0.0
+        var sampleCounter = 0L
+        val totalDurationSec = phases.sumOf { it.durationMinutes.toDouble() } * 60.0
+        val ambientOn = ambientLevels.values.any { it > 0.001f }
+        ambient.suppressTransients = p.suppressTransients
+        io.github.somnium.data.AmbientSound.entries.forEach { s ->
+            ambient.setVolume(s, ambientLevels[s] ?: 0f)
+        }
+        if (p.noiseColor == NoiseColor.CUSTOM) noise.setSpectrum(p.spectrum)
+        else noise.useColor(p.noiseColor)
+
+        val fadeSamples = (sampleRate * p.transitionMs / 1000.0).toInt()
+        val beatGain = audibilityGain(p.audibility) * dbToLinear(p.beatTrimDb)
+        val bedGain = p.noiseVolume
+        val modOnly = p.audibility == BeatAudibility.MODULATION_ONLY
+
+        for (phaseIdx in phases.indices) {
+            val phase = phases[phaseIdx]
+            val nextPhase = phases.getOrNull(phaseIdx + 1)
+            val phaseDurationSec = phase.durationMinutes * 60.0
+            val phaseSamples = (phaseDurationSec * sampleRate).toLong()
+            var phaseSampleCount = 0L
+            while (phaseSampleCount < phaseSamples) {
+                val frames = minOf(framesPerBuffer.toLong(), phaseSamples - phaseSampleCount).toInt()
+                for (i in 0 until frames) {
+                    val idx = phaseSampleCount + i
+                    val phaseT = idx.toDouble() / sampleRate
+                    val globalT = (sampleCounter + i).toDouble() / sampleRate
+                    val beat = beatFrequencyAt?.invoke(globalT)
+                        ?: applyModulation(phase.frequency, phase.modulation, phaseT, phaseDurationSec).toDouble()
+
+                    val remaining = phaseSamples - idx
+                    val inTransition = nextPhase != null && fadeSamples > 0 && remaining < fadeSamples
+                    val progress = if (inTransition) 1f - remaining.toFloat() / fadeSamples else 0f
+
+                    toneVoiceFor(toneA, p, phase, beat, tone)
+                    if (inTransition && nextPhase != null) {
+                        val nextBeat = applyModulation(
+                            nextPhase.frequency, nextPhase.modulation, 0.0,
+                            nextPhase.durationMinutes * 60.0
+                        ).toDouble()
+                        toneVoiceFor(toneB, p, nextPhase, nextBeat, toneOld)
+                        Crossfade.gains(progress, xf)
+                        tone[0] = tone[0] * xf[0] + toneOld[0] * xf[1]
+                        tone[1] = tone[1] * xf[0] + toneOld[1] * xf[1]
+                    }
+
+                    noise.next(p.noiseColor, bed)
+                    var bedL = bed[0] * bedGain
+                    var bedR = bed[1] * bedGain
+                    if (ambientOn) {
+                        ambient.next(amb)
+                        bedL += amb[0]
+                        bedR += amb[1]
+                    }
+
+                    val breathGain = if (p.followBreathingGuide) {
+                        breathEnvelopeGain(p.breathPhases, breathElapsedSec(globalT), p.breathDepth)
+                    } else {
+                        breath.next(p.breathPeriodSec, p.breathDepth)
+                    }
+                    bedL *= breathGain
+                    bedR *= breathGain
+
+                    if (modOnly && p.modulationDepth > 0f && beat > 0.0) {
+                        modPhase = wrapPhase(modPhase + beat / sampleRate)
+                        val am = ToneVoice.sineAmEnvelope(modPhase, p.modulationDepth.toDouble()).toFloat()
+                        bedL *= am
+                        bedR *= am
+                    }
+
+                    mix[0] = bedL + tone[0] * beatGain
+                    mix[1] = bedR + tone[1] * beatGain
+                    warmthFilter.process(mix, p.warmth)
+
+                    var env = p.masterVolume
+                    if (fadeSamples > 0) {
+                        if (phaseIdx == 0 && idx < fadeSamples) {
+                            env *= fadeInGain(idx.toFloat() / fadeSamples)
+                        }
+                        if (phaseIdx == phases.lastIndex && remaining < fadeSamples) {
+                            env *= fadeOutGain(1f - remaining.toFloat() / fadeSamples)
+                        }
+                    }
+                    var l = softClip(mix[0] * env)
+                    var r = softClip(mix[1] * env)
+
+                    if (rhythmPulsesAt != null) {
+                        rhythmScheduler.advance(rhythmPulsesAt(globalT.toInt()))
+                            ?.let { rhythmVoice.trigger(it.accented) }
+                        val click = rhythmVoice.nextSample() * rhythmVolume * env * 0.6f
+                        l += click
+                        r += click
+                    }
+
+                    buffer[i * 2] = (l.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                    buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                }
+                onChunk(buffer, frames * 2)
+                sampleCounter += frames
+                phaseSampleCount += frames
+                val totalElapsed = phases.take(phaseIdx).sumOf { it.durationMinutes * 60.0 } +
+                    phaseSampleCount.toDouble() / sampleRate
+                onProgress((totalElapsed / totalDurationSec).toFloat().coerceIn(0f, 1f))
+            }
+        }
+        onProgress(1f)
     }
 
     private fun toneVoiceFor(

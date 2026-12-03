@@ -78,12 +78,14 @@ data class SoundProfile(
     val warmth: Float = 0.35f,
     /** Slow swell of the whole bed. */
     val breathPeriodSec: Float = 10f,
-    val breathDepth: Float = 0.15f,
+    val breathDepth: Float = 0.30f,
     /**
      * Drive the swell from the breathing guide's pattern instead of a
      * free-running period, so the audible cue and the animation agree.
      */
     val followBreathingGuide: Boolean = false,
+    /** Inhale / hold / exhale / hold seconds, used when following the guide. */
+    val breathPhases: List<Float> = listOf(4f, 7f, 8f, 0f),
 
     /** Isochronic pulse depth, 1 = fully off between pulses. */
     val pulseDepth: Float = 1f,

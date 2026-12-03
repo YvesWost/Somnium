@@ -28,3 +28,9 @@ keystore.properties
 # signing credentials
 keystore.properties
 *.jks
+
+# Local verification artifacts (never commit)
+*.wav
+round*.py
+v*_*.png
+icon_src/

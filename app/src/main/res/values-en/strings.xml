@@ -474,4 +474,18 @@
     <string name="lab_breath_follow">Follow the breathing guide</string>
     <string name="lab_breath_follow_hint">The bed swells on the same clock as the animation below, so what you hear and what you watch are one cue.</string>
     <string name="lab_ambient_hint">Layers added here join the same mix: they share the warmth, the swell and the limiter, and the beat can sit under all of them.</string>
+    <string name="lab_breath_follow_active">Locked to the guide below · %1$.0f s per cycle</string>
+    <string name="sound_birds">Birds</string>
+    <string name="sound_crickets">Crickets</string>
+    <string name="sound_fan">Fan</string>
+    <string name="sound_thunder">Thunder</string>
+    <string name="sound_storm">Heavy storm</string>
+    <string name="sound_train">Train</string>
+    <string name="sound_traffic">City traffic</string>
+    <string name="sound_cafe">Coffee shop</string>
+    <string name="sound_library">Library</string>
+    <string name="sound_countryside">Countryside</string>
+    <string name="sound_rainforest">Rainforest</string>
+    <string name="sound_winter_wind">Winter wind</string>
+    <string name="sound_horror">Dark drone</string>
 </resources>

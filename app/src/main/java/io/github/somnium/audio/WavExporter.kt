@@ -5,18 +5,23 @@ import android.content.Context
 import android.os.Environment
 import android.provider.MediaStore
 import io.github.somnium.R
-import io.github.somnium.data.BackgroundNoise
-import io.github.somnium.data.ModulationType
+import io.github.somnium.data.AmbientSound
 import io.github.somnium.data.Phase
 import io.github.somnium.data.RhythmPulse
+import io.github.somnium.data.SoundProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
+import java.io.BufferedOutputStream
 import java.io.DataOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.random.Random
 
+/**
+ * Writes the session to a WAV file by running [MixEngine.renderOffline] - the
+ * same chain the live bus plays - and streaming the chunks straight to
+ * MediaStore. Nothing is held in memory beyond one chunk, so a three-hour
+ * session exports without allocating three hours of PCM.
+ */
 class WavExporter {
 
     data class ExportResult(val success: Boolean, val filename: String, val error: String? = null)
@@ -24,16 +29,9 @@ class WavExporter {
     suspend fun export(
         context: Context,
         phases: List<Phase>,
-        carrier: Float,
-        volume: Float,
-        noiseVolume: Float,
-        transitionMs: Int,
+        soundProfile: SoundProfile,
+        ambientLevels: Map<AmbientSound, Float>,
         filename: String,
-        /**
-         * Pulses to mix in for a given second of the session, or null for no
-         * rhythm track. A lambda rather than a fixed pattern so a multi-step
-         * program exports the tempo changes it would have played live.
-         */
         rhythmPulsesAt: ((elapsedSeconds: Int) -> List<RhythmPulse>)? = null,
         rhythmVolume: Float = 0f,
         onProgress: (Float) -> Unit = {}
@@ -41,148 +39,54 @@ class WavExporter {
         try {
             val sampleRate = 44100
             val totalSamples = phases.sumOf { it.durationMinutes } * 60L * sampleRate
-            val dataSize = totalSamples * 4 // 16-bit stereo = 4 bytes per sample frame
-            val fadeSamples = (sampleRate * transitionMs / 1000.0).toInt()
-
-            val buffer = ByteBuffer.allocate(dataSize.toInt()).order(ByteOrder.LITTLE_ENDIAN)
-
-            var sampleCounter = 0L
-            var pinkState = FloatArray(7)
-            var lastBrown = 0f
-
-            // Same scheduler and voice the live engine uses, so the file is
-            // the sound that was heard rather than a second implementation of it.
-            val rhythmScheduler = PulseScheduler(sampleRate)
-            val rhythmVoice = ClickVoice(sampleRate)
-            val toneVoice = ToneVoice(sampleRate)
-            val tone = FloatArray(2)
-
-            for (phaseIdx in phases.indices) {
-                val phase = phases[phaseIdx]
-                val phaseDurationSec = phase.durationMinutes * 60.0
-                val phaseSamples = (phaseDurationSec * sampleRate).toLong()
-
-                for (i in 0 until phaseSamples) {
-                    val phaseT = i.toDouble() / sampleRate
-
-                    val beatFreq = applyModulation(phase.frequency, phase.modulation, phaseT, phaseDurationSec)
-
-                    toneVoice.next(carrier.toDouble(), beatFreq.toDouble(), phase.toneType, 1.0, tone)
-                    var leftSample = tone[0]
-                    var rightSample = tone[1]
-
-                    when (phase.background) {
-                        BackgroundNoise.PINK -> {
-                            val noise = generatePinkNoise(pinkState) * noiseVolume
-                            leftSample += noise
-                            rightSample += noise
-                        }
-                        BackgroundNoise.BROWN -> {
-                            lastBrown = generateBrownNoise(lastBrown)
-                            val noise = lastBrown * noiseVolume
-                            leftSample += noise
-                            rightSample += noise
-                        }
-                        BackgroundNoise.NONE -> {}
-                    }
-
-                    val fadeEnvelope = if (fadeSamples > 0) when {
-                        i < fadeSamples -> i.toFloat() / fadeSamples
-                        phaseSamples - i < fadeSamples -> (phaseSamples - i).toFloat() / fadeSamples
-                        else -> 1f
-                    } else 1f
-
-                    val globalFade = if (fadeSamples > 0) when {
-                        phaseIdx == 0 && i < fadeSamples -> i.toFloat() / fadeSamples
-                        phaseIdx == phases.lastIndex && phaseSamples - i < fadeSamples ->
-                            (phaseSamples - i).toFloat() / fadeSamples
-                        else -> 1f
-                    } else 1f
-
-                    val envelope = fadeEnvelope * globalFade * volume
-                    leftSample *= envelope
-                    rightSample *= envelope
-
-                    if (rhythmPulsesAt != null) {
-                        val elapsedSeconds = ((sampleCounter + i) / sampleRate).toInt()
-                        rhythmScheduler.advance(rhythmPulsesAt(elapsedSeconds))
-                            ?.let { rhythmVoice.trigger(it.accented) }
-                        // globalFade only, not the per-phase fade: the pulse is
-                        // its own layer and should not dip at every phase seam.
-                        val click = rhythmVoice.nextSample() * rhythmVolume * globalFade * 0.6f
-                        leftSample += click
-                        rightSample += click
-                    }
-
-                    leftSample = leftSample.coerceIn(-1f, 1f)
-                    rightSample = rightSample.coerceIn(-1f, 1f)
-
-                    buffer.putShort((leftSample * Short.MAX_VALUE).toInt().toShort())
-                    buffer.putShort((rightSample * Short.MAX_VALUE).toInt().toShort())
-
-                    if (i % (sampleRate * 10) == 0L) {
-                        val progress = (sampleCounter + i).toFloat() / totalSamples
-                        onProgress(progress)
-                    }
-                }
-                sampleCounter += phaseSamples
-            }
-
-            onProgress(1f)
+            val dataSize = totalSamples * 4 // 16-bit stereo
 
             val wavFilename = if (filename.endsWith(".wav")) filename else "$filename.wav"
             val values = ContentValues().apply {
                 put(MediaStore.Audio.Media.DISPLAY_NAME, wavFilename)
                 put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
-                put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/BinauralBeats")
+                put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Somnium")
             }
 
             val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
                 ?: return@withContext ExportResult(false, wavFilename, context.getString(R.string.export_file_error))
 
             context.contentResolver.openOutputStream(uri)?.use { output ->
-                val dos = DataOutputStream(output)
-                val pcmData = buffer.array()
-
-                // WAV header
+                val dos = DataOutputStream(BufferedOutputStream(output))
                 dos.writeBytes("RIFF")
-                dos.writeInt(Integer.reverseBytes(36 + pcmData.size))
+                dos.writeInt(Integer.reverseBytes(36 + dataSize.toInt()))
                 dos.writeBytes("WAVE")
                 dos.writeBytes("fmt ")
                 dos.writeInt(Integer.reverseBytes(16))
                 dos.writeShort(java.lang.Short.reverseBytes(1).toInt()) // PCM
-                dos.writeShort(java.lang.Short.reverseBytes(2).toInt()) // Stereo
+                dos.writeShort(java.lang.Short.reverseBytes(2).toInt()) // stereo
                 dos.writeInt(Integer.reverseBytes(sampleRate))
-                dos.writeInt(Integer.reverseBytes(sampleRate * 4)) // byte rate
-                dos.writeShort(java.lang.Short.reverseBytes(4).toInt()) // block align
-                dos.writeShort(java.lang.Short.reverseBytes(16).toInt()) // bits per sample
+                dos.writeInt(Integer.reverseBytes(sampleRate * 4))
+                dos.writeShort(java.lang.Short.reverseBytes(4).toInt())
+                dos.writeShort(java.lang.Short.reverseBytes(16).toInt())
                 dos.writeBytes("data")
-                dos.writeInt(Integer.reverseBytes(pcmData.size))
-                dos.write(pcmData)
+                dos.writeInt(Integer.reverseBytes(dataSize.toInt()))
+
+                MixEngine(sampleRate).renderOffline(
+                    phases = phases,
+                    p = soundProfile,
+                    ambientLevels = ambientLevels,
+                    breathElapsedSec = { it },
+                    rhythmPulsesAt = rhythmPulsesAt,
+                    rhythmVolume = rhythmVolume,
+                    onChunk = { shorts, n ->
+                        val bb = ByteBuffer.allocate(n * 2).order(ByteOrder.LITTLE_ENDIAN)
+                        for (k in 0 until n) bb.putShort(shorts[k])
+                        dos.write(bb.array())
+                    },
+                    onProgress = onProgress
+                )
                 dos.flush()
-            }
+            } ?: return@withContext ExportResult(false, wavFilename, context.getString(R.string.export_file_error))
 
             ExportResult(true, wavFilename)
         } catch (e: Exception) {
             ExportResult(false, filename, e.message)
         }
-    }
-
-    private fun generatePinkNoise(state: FloatArray): Float {
-        val white = Random.nextFloat() * 2f - 1f
-        state[0] = 0.99886f * state[0] + white * 0.0555179f
-        state[1] = 0.99332f * state[1] + white * 0.0750759f
-        state[2] = 0.96900f * state[2] + white * 0.1538520f
-        state[3] = 0.86650f * state[3] + white * 0.3104856f
-        state[4] = 0.55000f * state[4] + white * 0.5329522f
-        state[5] = -0.7616f * state[5] - white * 0.0168980f
-        val pink = state[0] + state[1] + state[2] + state[3] + state[4] + state[5] + state[6] + white * 0.5362f
-        state[6] = white * 0.115926f
-        return pink * 0.11f
-    }
-
-    private fun generateBrownNoise(lastValue: Float): Float {
-        val white = Random.nextFloat() * 2f - 1f
-        return (lastValue + 0.02f * white).coerceIn(-1f, 1f)
     }
 }
