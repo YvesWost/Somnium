@@ -1,0 +1,477 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Somnium</string>
+    <string name="app_subtitle">Sound layers for sleep, focus and calm</string>
+
+    <!-- General -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="reset">Reset</string>
+    <string name="delete">Delete</string>
+    <string name="skip">Skip</string>
+    <string name="stop_label">Stop</string>
+    <string name="start_label">Start</string>
+
+    <!-- Main Screen -->
+    <string name="headphones_recommended">Headphones recommended</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="presets_header">Presets</string>
+    <string name="custom_presets">Custom Presets</string>
+    <string name="custom_session">Custom Session</string>
+    <string name="phase_info">Phase %1$d/%2$d</string>
+
+    <!-- Controls -->
+    <string name="carrier_frequency">Carrier Frequency</string>
+    <string name="volume">Volume</string>
+    <string name="noise_volume">Background Noise</string>
+    <string name="transition_time">Transition</string>
+
+    <!-- WAV Export -->
+    <string name="wav_export">WAV Export</string>
+    <string name="wav_export_desc">Save session as audio file</string>
+    <string name="share_session">Share Session</string>
+    <string name="share_session_desc">Share a link to this session</string>
+    <string name="export">Export</string>
+    <string name="share">Share</string>
+    <string name="share_subject">DeepWave Session</string>
+    <string name="share_via">Share session</string>
+    <string name="export_success">Exported: %1$s</string>
+    <string name="export_error">Error: %1$s</string>
+    <string name="export_file_error">Could not create file</string>
+
+    <!-- Phase Editor -->
+    <string name="phases_header">Phases</string>
+    <plurals name="phases_info">
+        <item quantity="one">%1$d phase · %2$d min</item>
+        <item quantity="other">%1$d phases · %2$d min</item>
+    </plurals>
+    <string name="add_phase">Add Phase</string>
+    <string name="save_as_preset">Save as Preset</string>
+    <string name="save_preset_title">Save Preset</string>
+    <string name="preset_name_label">Name</string>
+    <string name="default_preset_name">My Preset</string>
+    <string name="modified_preset_name">%1$s (Modified)</string>
+    <string name="frequency_label">Frequency</string>
+    <string name="duration_label">Duration</string>
+    <string name="modulation_label">Modulation</string>
+    <string name="background_label">Background</string>
+    <string name="tone_type_label">Sound type</string>
+
+    <!-- Breathing Guide -->
+    <string name="breathing_header">Breathing guide</string>
+    <plurals name="breathing_cycles">
+        <item quantity="one">%1$d cycle</item>
+        <item quantity="other">%1$d cycles</item>
+    </plurals>
+    <string name="inhale">Inhale</string>
+    <string name="hold">Hold</string>
+    <string name="exhale">Exhale</string>
+    <string name="breath_pattern_box">Box</string>
+    <string name="breath_pattern_relaxing">4-7-8</string>
+    <string name="breath_pattern_calm">Calming</string>
+    <string name="breath_pattern_energize">Energizing</string>
+
+    <!-- Journal -->
+    <string name="rate_session">Rate Session</string>
+    <plurals name="stars_desc">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+    <string name="mood_label">Mood:</string>
+    <string name="notes_label">Notes</string>
+    <string name="journal_header">Session journal</string>
+    <plurals name="journal_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="journal_empty">No sessions recorded yet.\nStart a session and rate it afterwards.</string>
+    <string name="stat_sessions">Sessions</string>
+    <string name="stat_total">Total</string>
+    <string name="stat_avg_rating">Avg Rating</string>
+    <string name="stat_top">Top:</string>
+    <string name="time_format">%1$dh %2$dm</string>
+
+    <!-- Moods -->
+    <string name="mood_relaxed">Relaxed</string>
+    <string name="mood_focused">Focused</string>
+    <string name="mood_sleepy">Sleepy</string>
+    <string name="mood_energetic">Energetic</string>
+    <string name="mood_creative">Creative</string>
+    <string name="mood_calm">Calm</string>
+    <string name="mood_neutral">Neutral</string>
+
+    <!-- Band Labels -->
+    <string name="band_delta_sub">Delta (&lt; 1 Hz)</string>
+    <string name="band_delta">Delta (1–4 Hz)</string>
+    <string name="band_theta">Theta (4–8 Hz)</string>
+    <string name="band_alpha">Alpha (8–13 Hz)</string>
+    <string name="band_beta">Beta (13–30 Hz)</string>
+    <string name="band_gamma">Gamma (&gt; 30 Hz)</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">DeepWave Playback</string>
+    <string name="notif_channel_desc">Shows current playback status</string>
+    <string name="notif_title">DeepWave</string>
+    <string name="notif_playing">Session playing…</string>
+
+    <!-- Preset Categories -->
+    <string name="cat_sleep">Sleep &amp; Recovery</string>
+    <string name="cat_focus">Focus &amp; Productivity</string>
+    <string name="cat_meditation">Meditation &amp; Relaxation</string>
+    <string name="cat_energy">Energy &amp; Activation</string>
+    <string name="cat_creativity">Creativity</string>
+    <string name="cat_sport">Sports &amp; Training</string>
+    <string name="cat_relaxation">Relaxation &amp; Regeneration</string>
+    <string name="cat_solfeggio">Solfeggio Frequencies</string>
+    <string name="cat_isochronic">Isochronic Tones</string>
+
+    <!-- Preset Names -->
+    <string name="preset_power_nap">Power Nap</string>
+    <string name="preset_deep_sleep">Deep Sleep</string>
+    <string name="preset_full_night">8h Sleep Cycle</string>
+    <string name="preset_lucid_dream">Lucid Dreaming</string>
+    <string name="preset_wbtb">WBTB Lucid Dream</string>
+    <string name="preset_obe">OBE Monroe Method</string>
+    <string name="preset_deep_focus">Deep Focus</string>
+    <string name="preset_pomodoro">Pomodoro</string>
+    <string name="preset_flow">Flow State</string>
+    <string name="preset_study">Study Session</string>
+    <string name="preset_quick_med">Quick Meditation</string>
+    <string name="preset_deep_med">Deep Meditation</string>
+    <string name="preset_stress">Stress Relief</string>
+    <string name="preset_anxiety">Letting Go</string>
+    <string name="preset_morning">Morning Boost</string>
+    <string name="preset_energy">Energy Kick</string>
+    <string name="preset_afternoon">Afternoon Revival</string>
+    <string name="preset_creative">Creativity</string>
+    <string name="preset_brainstorm">Brainstorming</string>
+    <string name="preset_marathon">Half Marathon</string>
+    <string name="preset_workout">Workout</string>
+    <string name="preset_yoga">Yoga</string>
+    <string name="preset_deep_relax">Deep Relaxation</string>
+    <string name="preset_calm">Calming</string>
+    <string name="preset_regen">Regeneration</string>
+    <string name="preset_solf_396">396 Hz – Liberation</string>
+    <string name="preset_solf_528">528 Hz – Transformation</string>
+    <string name="preset_solf_639">639 Hz – Connection</string>
+    <string name="preset_solf_741">741 Hz – Expression</string>
+    <string name="preset_solf_852">852 Hz – Intuition</string>
+    <string name="preset_solf_963">963 Hz – Unity</string>
+    <string name="preset_iso_focus">Iso: Deep Focus</string>
+    <string name="preset_iso_relax">Iso: Relaxation</string>
+    <string name="preset_iso_med">Iso: Meditation</string>
+    <string name="preset_iso_energy">Iso: Energy</string>
+
+    <!-- Premium Presets -->
+    <string name="cat_premium_sleep">Premium: Sleep Program</string>
+    <string name="cat_premium_focus">Premium: Focus Bundle</string>
+    <string name="cat_premium_therapy">Premium: Relaxation</string>
+    <string name="preset_sleep_30d_w1">Sleep Reset Week 1</string>
+    <string name="preset_sleep_30d_w2">Sleep Reset Week 2</string>
+    <string name="preset_sleep_30d_w3">Sleep Reset Week 3</string>
+    <string name="preset_sleep_30d_w4">Sleep Reset Week 4</string>
+    <string name="preset_adhd_focus">Intense Deep Work</string>
+    <string name="preset_adhd_calm">Inner Calm</string>
+    <string name="preset_exam_cram">Exam Marathon</string>
+    <string name="preset_writer_flow">Writer\'s Flow</string>
+    <string name="preset_tinnitus">Soft Noise</string>
+    <string name="preset_migraine">Quiet Mind</string>
+    <string name="preset_ptsd_calm">Deep Calm</string>
+    <string name="preset_jet_lag">Jet Lag Reset</string>
+    <string name="premium_presets_header">Premium</string>
+
+    <!-- Statistics -->
+    <string name="stats_header">Statistics</string>
+    <string name="stats_total_sessions">Total Sessions</string>
+    <string name="stats_total_time">Total Time</string>
+    <string name="stats_avg_rating">Average</string>
+    <string name="stats_current_streak">Current Streak</string>
+    <string name="stats_best_streak">Best Streak</string>
+    <plurals name="stats_days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="stats_this_week">This Week</string>
+    <string name="stats_top_presets">Top Presets</string>
+    <string name="stats_no_data">No sessions yet. Start a session and rate it.</string>
+    <string name="stats_hours_short">%1$dh %2$dm</string>
+
+    <!-- Feature Limits -->
+    <string name="preset_limit_reached">Max. %1$d eigene Presets erreicht. Lösche eines, um ein neues zu speichern.</string>
+
+    <!-- Settings -->
+    <string name="settings_header">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">Theme</string>
+    <string name="lang_system">System</string>
+    <string name="lang_de">Deutsch</string>
+    <string name="lang_en">English</string>
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+
+    <!-- Guidance Texts -->
+    <string name="guide_eyes_close">Close your eyes. Relax your body.</string>
+    <string name="guide_thoughts">Let thoughts drift by like clouds.</string>
+    <string name="guide_theta">Theta zone: Observe hypnagogic images.</string>
+    <string name="guide_gamma_trigger">Gamma trigger: “I am awake in the dream.”</string>
+    <string name="guide_awareness">Maintain awareness, let go of the body.</string>
+    <string name="guide_wbtb_intent">Set intention: “I will become aware in the dream.”</string>
+    <string name="guide_deep_cycle1">Deep sleep cycle 1.</string>
+    <string name="guide_deep_cycle2">Deep sleep cycle 2.</string>
+    <string name="guide_rem_prep">REM preparation.</string>
+    <string name="guide_gamma_wbtb">Gamma trigger after ~4.5h of sleep.</string>
+    <string name="guide_rem_gamma">REM phase with gamma support.</string>
+    <string name="guide_wake_journal">Gentle awakening. Write your dream journal!</string>
+    <string name="guide_pmr">Progressive muscle relaxation.</string>
+    <string name="guide_theta_body">Theta transition. Body becomes heavy.</string>
+    <string name="guide_mind_awake">“Mind Awake, Body Asleep.”</string>
+    <string name="guide_vibrations">When vibrations occur: visualize “rolling upward.”</string>
+    <string name="guide_return">Return. Move fingers and toes.</string>
+    <string name="guide_solf_396">396 Hz: Liberation from guilt and fear.</string>
+    <string name="guide_solf_528">528 Hz: The frequency of love.</string>
+    <string name="guide_solf_639">639 Hz: Harmonious relationships.</string>
+    <string name="guide_solf_741">741 Hz: Self-expression and clarity.</string>
+    <string name="guide_solf_852">852 Hz: Return to spiritual order.</string>
+    <string name="guide_solf_963">963 Hz: Quiet contemplation.</string>
+
+    <!-- Ambient mixer & sleep timer -->
+    <string name="notif_ambient">Ambient sounds playing…</string>
+    <string name="mixer_header">Ambient sounds</string>
+    <string name="mixer_open">Open ambient sounds and sleep timer</string>
+    <string name="mixer_hint">Runs independently of the session – can also be combined. The sleep timer fades everything out gently.</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_off">Off</string>
+    <string name="sleep_timer_min">%1$d min</string>
+    <string name="sleep_timer_remaining">🌙 Sleep timer: %1$s</string>
+    <string name="ambient_play">Start sounds</string>
+    <string name="ambient_stop">Stop sounds</string>
+    <string name="sound_rain">Rain</string>
+    <string name="sound_ocean">Ocean waves</string>
+    <string name="sound_wind">Wind</string>
+    <string name="sound_fire">Campfire</string>
+    <string name="sound_stream">Stream</string>
+    <string name="sound_white">White noise</string>
+    <string name="sound_pink">Pink noise</string>
+    <string name="sound_brown">Brown noise</string>
+
+    <!-- Onboarding (first-launch walkthrough) -->
+    <string name="onboarding_1_title">Welcome to DeepWave</string>
+    <string name="onboarding_1_body">DeepWave plays two slightly different tones – one per ear. Your brain hears the difference as a rhythm and follows it. It works best with headphones.</string>
+    <string name="onboarding_2_title">Sessions on your own arc</string>
+    <string name="onboarding_2_body">Pick a preset or build your own session: every phase with its own frequency and length. The curve at the top shows the whole arc.</string>
+    <string name="onboarding_3_title">Für Schlaf, Fokus und Meditation</string>
+    <string name="onboarding_3_body">Fertige Presets in neun Bereichen – von tiefem Delta zum Einschlafen bis Beta fürs konzentrierte Arbeiten. Dazu eine Atemführung mit vier Mustern.</string>
+    <string name="onboarding_4_title">Journal</string>
+    <string name="onboarding_4_body">Bewerte deine Sessions und sieh im Verlauf, was für dich wirklich funktioniert. Alles bleibt offline auf deinem Gerät.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+
+    <!-- App rating -->
+    <string name="settings_feedback">Feedback</string>
+    <string name="rate_app">Rate app</string>
+    <string name="rate_app_desc">Leave a review on the Play Store</string>
+    <string name="review_prompt_title">Enjoying DeepWave?</string>
+    <string name="review_prompt_body">If DeepWave helps you fall asleep, focus or unwind, a short review would mean a lot. It is how other people find the app in the first place.</string>
+    <string name="review_prompt_rate">Rate now</string>
+    <string name="review_prompt_dismiss">No thanks</string>
+
+    <!-- Rhythm layer -->
+    <string name="notif_rhythm">Rhythm running…</string>
+    <string name="rhythm_header">Rhythm</string>
+    <string name="rhythm_open">Open the rhythm track</string>
+    <string name="rhythm_hint">An audible beat, independent of the session. For walking meditation, breath pacing or steady movement. The sleep timer fades it out too.</string>
+    <string name="rhythm_mode">Mode</string>
+    <string name="rhythm_mode_tempo">Tempo</string>
+    <string name="rhythm_mode_breath">Breath</string>
+    <string name="rhythm_tempo">Tempo</string>
+    <string name="rhythm_bpm">%1$d BPM</string>
+    <string name="rhythm_accent">Accent</string>
+    <string name="rhythm_accent_off">Off</string>
+    <string name="rhythm_accent_every">every %1$d</string>
+    <string name="rhythm_volume">Volume</string>
+    <string name="rhythm_start">Start rhythm</string>
+    <string name="rhythm_stop">Stop rhythm</string>
+    <string name="rhythm_breath_hint">One cue per breath phase – in step with the breathing guide below.</string>
+
+    <!-- Rhythm layer: purchase -->
+    <string name="rhythm_locked_title">Unlock the rhythm track</string>
+    <string name="rhythm_locked_body">An audible beat for walking meditation, breath pacing or steady movement. One-time purchase, no subscription, works offline.</string>
+    <string name="rhythm_unlock_price">Unlock – %1$s</string>
+    <string name="rhythm_unlock">Unlock</string>
+    <string name="rhythm_restore">Restore purchase</string>
+    <string name="rhythm_purchase_thanks">Thank you! The rhythm track is unlocked.</string>
+    <string name="rhythm_purchase_cancelled">Purchase cancelled.</string>
+    <string name="rhythm_purchase_unavailable">Purchases are not available on this device.</string>
+    <string name="rhythm_purchase_error">The purchase did not go through. Please try again later.</string>
+
+    <!-- Rhythm program -->
+    <string name="rhythm_mode_program">Program</string>
+    <string name="rhythm_program_hint">Tempo over time: warm up, main part, wind down. The program ends by itself.</string>
+    <string name="rhythm_add_step">Add step</string>
+    <string name="rhythm_step_bpm">%1$d BPM</string>
+    <string name="rhythm_step_minutes">%1$d min</string>
+    <string name="rhythm_step_remove">Remove step</string>
+    <string name="rhythm_less">Less</string>
+    <string name="rhythm_more">More</string>
+    <plurals name="rhythm_program_total">
+        <item quantity="one">%1$d step · %2$d min</item>
+        <item quantity="other">%1$d steps · %2$d min</item>
+    </plurals>
+    <string name="rhythm_program_running">Running: %1$d BPM · %2$s left</string>
+    <string name="rhythm_start_program">Start program</string>
+    <string name="rhythm_stop_program">Stop program</string>
+
+    <!-- Rhythm announcements -->
+    <string name="rhythm_cues">Announcements</string>
+    <string name="rhythm_cues_on">On</string>
+    <string name="rhythm_cues_off">Off</string>
+    <string name="rhythm_cues_hint">Says the new tempo at every step change. Needs a text-to-speech voice installed.</string>
+    <string name="cue_tempo">Tempo %1$d</string>
+    <string name="cue_program_done">Program finished</string>
+
+    <!-- Sound alarm -->
+    <string name="wake_channel_ramp">Wake-up ramp</string>
+    <string name="wake_channel_ramp_desc">Quiet notice while the ramp plays before the wake time</string>
+    <string name="wake_channel_alarm">Sound alarm</string>
+    <string name="wake_channel_alarm_desc">Wakes you at the set time, also over the lock screen</string>
+    <string name="wake_notif_ramp">Wake-up ramp playing – alarm at %1$s</string>
+    <string name="wake_notif_title">Good morning</string>
+    <string name="wake_notif_text">Sound alarm %1$s</string>
+    <string name="wake_action_dismiss">Stop</string>
+    <string name="wake_action_snooze">Snooze %1$d min</string>
+    <string name="wake_swipe_to_stop">Swipe to stop</string>
+    <!-- Sound alarm: sheet and editor -->
+    <string name="wake_open">Open sound alarm</string>
+    <string name="wake_header">Sound alarm</string>
+    <string name="wake_hint">Wakes you with a frequency ramp that leads you out of sleep – from theta through alpha to beta, slowly getting louder, with a singing bowl at the wake time. Works without headphones.</string>
+    <string name="wake_locked_title">Unlock sound alarm</string>
+    <string name="wake_locked_body">Multiple alarms on chosen days, three wake-up ramps, an ambient fade-in and a full-screen alarm over the lock screen. One-time purchase, no subscription, works offline.</string>
+    <string name="wake_unlock">Unlock</string>
+    <string name="wake_unlock_price">Unlock – %1$s</string>
+    <string name="wake_restore">Restore purchase</string>
+    <string name="wake_purchase_thanks">Thank you! The sound alarm is unlocked.</string>
+    <string name="wake_listen">Listen</string>
+    <string name="wake_listen_stop">Stop</string>
+    <string name="wake_empty">No alarm yet. Tap + to add one.</string>
+    <string name="wake_add">Add alarm</string>
+    <string name="wake_edit_title">Alarm</string>
+    <string name="wake_time">Wake time</string>
+    <string name="wake_days">Days</string>
+    <string name="wake_days_none_hint">With no day selected, the alarm rings once and then switches itself off.</string>
+    <string name="wake_ramp">Wake-up ramp</string>
+    <string name="wake_ramp_gentle">Gentle</string>
+    <string name="wake_ramp_fresh">Fresh</string>
+    <string name="wake_ramp_energetic">Energetic</string>
+    <string name="wake_ramp_minutes">%1$d min</string>
+    <string name="wake_volume">Volume</string>
+    <string name="wake_ambient">Ambient fade-in</string>
+    <string name="wake_ambient_none">None</string>
+    <string name="wake_vibrate">Vibrate at wake time</string>
+    <string name="wake_once">Once</string>
+    <string name="wake_daily">Every day</string>
+    <string name="wake_weekdays">Mon–Fri</string>
+    <string name="wake_weekend">Weekend</string>
+    <string name="wake_rings_in">Rings in %1$d h %2$d min</string>
+    <string name="wake_rings_in_minutes">Rings in %1$d min</string>
+    <string name="wake_waiting_permission">Waiting for permission</string>
+    <string name="wake_exact_title">Wake on time</string>
+    <string name="wake_exact_body">To ring on the minute, DeepWave needs the “Alarms &amp; reminders” permission. Turn it on on the next screen – the alarm becomes active automatically afterwards.</string>
+    <string name="wake_exact_open">Open setting</string>
+    <string name="wake_exact_missing">“Alarms &amp; reminders” permission is missing – your alarms will only ring once it is granted.</string>
+    <string name="wake_fullscreen_missing">Full-screen alarm is turned off. The alarm still rings, but only as a notification.</string>
+    <string name="wake_fix">Fix</string>
+    <string name="sleep_wake_row">Wake me tomorrow with the ramp</string>
+    <string name="sleep_wake_existing">Alarm at %1$s is set – wake-up ramp included.</string>
+    <string name="sleep_wake_teaser">Wake gently tomorrow → Sound alarm</string>
+    <string name="settings_version">Version %1$s (%2$d)</string>
+    <!-- Premium (free download since 1.4.0) -->
+    <string name="premium_header">DeepWave Premium</string>
+    <string name="premium_intro">Unlock once, keep it forever – no subscription, no ads, no account.</string>
+    <string name="premium_feature_presets">Premium presets for sleep, focus and relaxation</string>
+    <string name="premium_feature_mixer">Ambient mixer with 8 sounds and sleep timer</string>
+    <string name="premium_feature_export">Export sessions as WAV files</string>
+    <string name="premium_feature_stats">Statistics on your sessions</string>
+    <string name="premium_feature_custom">Unlimited custom presets</string>
+    <string name="premium_unlock">Unlock Premium</string>
+    <string name="premium_unlock_price">Unlock Premium – %1$s</string>
+    <string name="premium_thanks">Thank you! Unlocked.</string>
+    <string name="premium_active">Premium is unlocked.</string>
+    <string name="premium_promise">One-time purchase through Google Play, valid on all your devices with the same Google account.</string>
+    <string name="premium_locked">Premium</string>
+    <string name="bundle_title">Complete bundle</string>
+    <string name="bundle_body">Premium, rhythm track and sound alarm together – cheaper than separately.</string>
+    <string name="bundle_buy">Unlock everything</string>
+    <string name="bundle_buy_price">Unlock everything – %1$s</string>
+    <string name="settings_premium">Premium</string>
+    <string name="settings_premium_active">Unlocked</string>
+    <string name="settings_premium_unlock">Unlock</string>
+    <string name="bundle_hint">Or get everything in the complete bundle →</string>
+
+    <!-- Sound Lab -->
+    <string name="lab_header">Sound Lab</string>
+    <string name="lab_reset">Reset</string>
+    <string name="lab_entry">Sound Lab</string>
+    <string name="lab_sec_presence">Beat presence</string>
+    <string name="lab_presence_hint">How far the beat sits under the noise. Masking does not change the measured effect — it decides how long you want to keep listening.</string>
+    <string name="lab_mod_depth">Modulation depth</string>
+    <string name="lab_beat_trim">Beat level</string>
+    <string name="lab_sec_carrier">Carrier tone</string>
+    <string name="lab_carrier_hint">The brain hears the beat below about 1000 Hz, most clearly near 440 Hz. Above that it disappears.</string>
+    <string name="lab_carrier_hz">Carrier frequency</string>
+    <string name="lab_warble_depth">Warble depth</string>
+    <string name="lab_warble_rate">Warble rate</string>
+    <string name="lab_pulse_depth">Pulse depth (isochronic)</string>
+    <string name="lab_sec_bed">Noise bed</string>
+    <string name="lab_bed_hint">Steady noise covers speech. The level that helps differs from person to person.</string>
+    <string name="lab_bed_level">Noise level</string>
+    <string name="lab_spectrum_hint">Drag to draw the spectrum. Low on the left, high on the right.</string>
+    <string name="lab_sec_shape">Tone shaping</string>
+    <string name="lab_warmth">Warmth</string>
+    <string name="lab_warmth_hint">One knob rolls the highs off every layer at once — from 18 kHz down to 2.2 kHz.</string>
+    <string name="lab_breath_period">Breath period</string>
+    <string name="lab_breath_depth">Breath depth</string>
+    <string name="lab_breath_hint">10 s is six breaths a minute — the pace where heart rate and breathing resonate.</string>
+    <string name="lab_sec_output">Output</string>
+    <string name="lab_master">Master volume</string>
+    <string name="lab_transition">Crossfade</string>
+    <string name="lab_transition_hint">Transitions run at constant power with a gliding frequency — no hole, no step.</string>
+    <string name="aud_prominent">Prominent</string>
+    <string name="aud_balanced">Balanced</string>
+    <string name="aud_embedded">Embedded</string>
+    <string name="aud_modulation">Modulation only</string>
+    <string name="aud_prominent_hint">The beat sits above the noise. For meditation and active guidance.</string>
+    <string name="aud_balanced_hint">Roughly level with the noise. Noticeable without pushing.</string>
+    <string name="aud_embedded_hint">Well under the noise. You hear a swell, not a tone — for long work sessions.</string>
+    <string name="aud_modulation_hint">No tone at all: the noise itself swells at the beat rate. For anyone who finds pure tones unpleasant.</string>
+    <string name="carrier_pure">Pure tone</string>
+    <string name="carrier_warble">Warble</string>
+    <string name="carrier_narrowband">Narrow band</string>
+    <string name="noise_white">White</string>
+    <string name="noise_pink">Pink</string>
+    <string name="noise_brown">Brown</string>
+    <string name="noise_speechmask">Speech mask</string>
+    <string name="noise_custom">Custom curve</string>
+    <string name="lab_sec_scene">Scene</string>
+    <string name="lab_scene_hint">Starting points, not prescriptions. Everything stays adjustable.</string>
+    <string name="scene_focus">Focus</string>
+    <string name="scene_relax">Relax</string>
+    <string name="scene_sleep">Sleep</string>
+    <string name="scene_meditate">Meditate</string>
+    <string name="lab_eyebrow">SOMNIUM</string>
+    <string name="lab_sec_look">Appearance</string>
+    <string name="lab_look_hint">The lamp colour marks what is lit; the surface sets how warm the room itself is.</string>
+    <string name="lab_accent">Accent</string>
+    <string name="lab_surface">Surface</string>
+    <string name="mood_night">Night</string>
+    <string name="mood_charcoal">Charcoal</string>
+    <string name="mood_slate">Slate</string>
+    <string name="mood_plum">Plum</string>
+    <string name="lab_breath_follow">Follow the breathing guide</string>
+    <string name="lab_breath_follow_hint">The bed swells on the same clock as the animation below, so what you hear and what you watch are one cue.</string>
+    <string name="lab_ambient_hint">Layers added here join the same mix: they share the warmth, the swell and the limiter, and the beat can sit under all of them.</string>
+</resources>

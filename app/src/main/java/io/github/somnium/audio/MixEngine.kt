@@ -1,0 +1,394 @@
+package io.github.somnium.audio
+
+import android.media.AudioFormat
+import android.media.AudioTrack
+import io.github.somnium.R
+import io.github.somnium.data.BeatAudibility
+import io.github.somnium.data.ModulationType
+import io.github.somnium.data.NoiseColor
+import io.github.somnium.data.Phase
+import io.github.somnium.data.SoundProfile
+import io.github.somnium.data.SpectrumSpec
+import io.github.somnium.data.ToneType
+import kotlin.math.abs
+import kotlin.math.pow
+
+/**
+ * One AudioTrack, every layer summed into it.
+ *
+ * DeepWave ran the tone and the ambient bed on two separate tracks and two
+ * threads. That made a relative level between them impossible to express, left
+ * each side clipping on its own, and cost a second output path. Metiq's layer
+ * model showed the alternative; here the layers are summed per sample instead
+ * of per track, so the beat can be placed *under* the noise, and one soft
+ * limiter and one warmth filter serve the whole mix.
+ *
+ * Phase transitions crossfade at constant power and glide the frequency,
+ * rather than fading to silence and stepping. Both of the old behaviours were
+ * audible events; a listener trying to work or fall asleep notices each one.
+ */
+class MixEngine(private val sampleRate: Int = 44100) {
+
+    private var audioTrack: AudioTrack? = null
+    private var thread: Thread? = null
+
+    @Volatile var isPlaying = false
+        private set
+
+    @Volatile var isPaused = false
+        private set
+
+    /** Sleep-timer fade, applied to the whole mix. */
+    @Volatile var fadeScale = 1f
+
+    @Volatile var currentPhaseIndex = 0
+        private set
+
+    @Volatile private var profile: SoundProfile = SoundProfile()
+
+    var onPhaseChanged: ((Int) -> Unit)? = null
+    var onProgressUpdate: ((Int, Float, Float) -> Unit)? = null
+    var onCompleted: (() -> Unit)? = null
+
+    private val bufferSize = AudioTrack.getMinBufferSize(
+        sampleRate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
+    ).coerceAtLeast(sampleRate)
+
+    /** Live edits from the UI take effect at the next buffer. */
+    fun updateProfile(p: SoundProfile) {
+        profile = p
+    }
+
+    /**
+     * Ambient layers ride inside the same bus. Kept as a separate handle so
+     * the mixer sheet can drive them without rewriting the whole profile.
+     */
+    private val ambientVolumes = java.util.concurrent.ConcurrentHashMap<io.github.somnium.data.AmbientSound, Float>()
+
+    @Volatile private var ambientOn = false
+
+    /** True while playing an ambient-only bed (no session timeline). */
+    @Volatile var bedOnly = false
+
+    /** Ambient tab OFF during a running session mutes just the layers. */
+    @Volatile var ambientMuted = false
+
+    /** Concentration scenes drop the random one-off events. */
+    @Volatile var suppressTransients: Boolean = false
+
+    fun setAmbientVolume(sound: io.github.somnium.data.AmbientSound, v: Float) {
+        ambientVolumes[sound] = v.coerceIn(0f, 1f)
+        ambientOn = ambientVolumes.values.any { it > 0.001f }
+    }
+
+    fun ambientVolumeOf(sound: io.github.somnium.data.AmbientSound): Float =
+        ambientVolumes[sound] ?: 0f
+
+    fun hasAmbient(): Boolean = ambientOn
+
+    fun currentProfile(): SoundProfile = profile
+
+    fun start(
+        phases: List<Phase>,
+        soundProfile: SoundProfile,
+        usage: PlaybackUsage = PlaybackUsage.MEDIA,
+        initialFade: Float = 1f,
+        beatFrequencyAt: ((Double) -> Double)? = null
+    ) {
+        stop()
+        profile = soundProfile
+        bedOnly = false
+        ambientMuted = false
+        isPlaying = true
+        isPaused = false
+        fadeScale = initialFade
+        currentPhaseIndex = 0
+
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(usage.attributes)
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(sampleRate)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .build()
+            )
+            .setBufferSizeInBytes(bufferSize)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            .build()
+
+        audioTrack = track
+        track.play()
+
+        thread = Thread {
+            render(track, phases, beatFrequencyAt)
+        }.apply {
+            priority = Thread.MAX_PRIORITY
+            isDaemon = true
+            start()
+        }
+    }
+
+    /** Noise-only playback, with no session timeline. */
+    fun startBed(soundProfile: SoundProfile, usage: PlaybackUsage = PlaybackUsage.MEDIA) {
+        start(
+            phases = listOf(Phase(frequency = 0f, durationMinutes = Int.MAX_VALUE / 120)),
+            soundProfile = soundProfile.copy(
+                audibility = BeatAudibility.MODULATION_ONLY,
+                modulationDepth = 0f,
+                noiseVolume = 0f
+            ),
+            usage = usage
+        )
+        bedOnly = true
+    }
+
+    fun pause() {
+        isPaused = true
+        audioTrack?.pause()
+    }
+
+    fun resume() {
+        isPaused = false
+        audioTrack?.play()
+    }
+
+    fun stop() {
+        isPlaying = false
+        val t = thread
+        thread = null
+        t?.interrupt()
+        audioTrack?.let {
+            try {
+                it.stop()
+                if (t != null && t !== Thread.currentThread()) t.join(200)
+                it.release()
+            } catch (_: Exception) {}
+        }
+        audioTrack = null
+    }
+
+    /**
+     * Relative gain of the beat layer for an audibility mode, as a linear
+     * factor. These are starting points; beatTrimDb lets the user move them.
+     */
+    private fun audibilityGain(mode: BeatAudibility): Float = when (mode) {
+        BeatAudibility.PROMINENT -> 1.0f      // ~+6 dB over the bed
+        BeatAudibility.BALANCED -> 0.5f
+        BeatAudibility.EMBEDDED -> 0.125f     // ~-12 dB under the bed
+        BeatAudibility.MODULATION_ONLY -> 0f
+    }
+
+    private fun dbToLinear(db: Float): Float = Math.pow(10.0, db / 20.0).toFloat()
+
+    private fun render(
+        track: AudioTrack,
+        phases: List<Phase>,
+        beatFrequencyAt: ((Double) -> Double)?
+    ) {
+        val framesPerBuffer = bufferSize / 4
+        val buffer = ShortArray(framesPerBuffer * 2)
+
+        val toneA = ToneVoice(sampleRate)
+        val toneB = ToneVoice(sampleRate)
+        val noise = NoiseVoice(sampleRate)
+        val ambient = AmbientVoice(sampleRate)
+        val warmthFilter = WarmthFilter(sampleRate)
+        val breath = BreathWave(sampleRate)
+
+        val tone = FloatArray(2)
+        val toneOld = FloatArray(2)
+        val bed = FloatArray(2)
+        val amb = FloatArray(2)
+        val mix = FloatArray(2)
+        val xf = FloatArray(2)
+
+        var modPhase = 0.0
+        var sampleCounter = 0L
+        val totalDurationSec = phases.sumOf { it.durationMinutes.toDouble() } * 60.0
+
+        val thread = Thread.currentThread()
+        fun active() = isPlaying && !thread.isInterrupted
+
+        for (phaseIdx in phases.indices) {
+            if (!active()) return
+            currentPhaseIndex = phaseIdx
+            onPhaseChanged?.invoke(phaseIdx)
+
+            val phase = phases[phaseIdx]
+            val nextPhase = phases.getOrNull(phaseIdx + 1)
+            val phaseDurationSec = phase.durationMinutes * 60.0
+            val phaseSamples = (phaseDurationSec * sampleRate).toLong()
+            var phaseSampleCount = 0L
+
+            while (phaseSampleCount < phaseSamples && active()) {
+                if (isPaused) {
+                    try { Thread.sleep(50) } catch (_: InterruptedException) { return }
+                    continue
+                }
+
+                val p = profile
+                val frames = minOf(
+                    framesPerBuffer.toLong(),
+                    phaseSamples - phaseSampleCount
+                ).toInt()
+
+                if (p.noiseColor == NoiseColor.CUSTOM) {
+                    noise.setSpectrum(p.spectrum)
+                } else {
+                    noise.useColor(p.noiseColor)
+                }
+
+                val fadeSamples = (sampleRate * p.transitionMs / 1000.0).toInt()
+                val beatGain = audibilityGain(p.audibility) * dbToLinear(p.beatTrimDb)
+                val bedGain = p.noiseVolume
+                val modOnly = p.audibility == BeatAudibility.MODULATION_ONLY
+
+                // Push the live ambient levels into the voice once per buffer.
+                ambient.suppressTransients = suppressTransients || p.suppressTransients
+                io.github.somnium.data.AmbientSound.entries.forEach { s ->
+                    ambient.setVolume(s, ambientVolumes[s] ?: 0f)
+                }
+
+                for (i in 0 until frames) {
+                    val idx = phaseSampleCount + i
+                    val phaseT = idx.toDouble() / sampleRate
+                    val globalT = (sampleCounter + i).toDouble() / sampleRate
+
+                    val beat = beatFrequencyAt?.invoke(globalT)
+                        ?: applyModulation(phase.frequency, phase.modulation, phaseT, phaseDurationSec).toDouble()
+
+                    // --- crossfade window at the tail of this phase ---
+                    val remaining = phaseSamples - idx
+                    val inTransition = nextPhase != null && fadeSamples > 0 && remaining < fadeSamples
+                    val progress = if (inTransition) {
+                        1f - remaining.toFloat() / fadeSamples
+                    } else 0f
+
+                    toneVoiceFor(toneA, p, phase, beat, tone)
+
+                    if (inTransition && nextPhase != null) {
+                        val nextBeat = applyModulation(
+                            nextPhase.frequency, nextPhase.modulation, 0.0,
+                            nextPhase.durationMinutes * 60.0
+                        ).toDouble()
+                        toneVoiceFor(toneB, p, nextPhase, nextBeat, toneOld)
+                        Crossfade.gains(progress, xf)
+                        tone[0] = tone[0] * xf[0] + toneOld[0] * xf[1]
+                        tone[1] = tone[1] * xf[0] + toneOld[1] * xf[1]
+                    }
+
+                    // --- noise bed ---
+                    noise.next(p.noiseColor, bed)
+                    var bedL = bed[0] * bedGain
+                    var bedR = bed[1] * bedGain
+
+                    // --- ambient layers, summed into the same bed ---
+                    // They share the swell, the warmth filter and the limiter,
+                    // so "rain + stream + pink" behaves as one surface the beat
+                    // can sit under, not as a second unrelated player.
+                    if (ambientOn && !ambientMuted) {
+                        ambient.next(amb)
+                        bedL += amb[0]
+                        bedR += amb[1]
+                    }
+
+                    // Slow swell of the whole bed; also the audible breathing cue.
+                    val breathGain = breath.next(p.breathPeriodSec, p.breathDepth)
+                    bedL *= breathGain
+                    bedR *= breathGain
+
+                    // In modulation-only mode the rhythm rides on the bed
+                    // itself as continuous AM, so no tone is ever audible.
+                    // The envelope is identical on both channels: a shared
+                    // amplitude change carries the rhythm without touching the
+                    // interaural difference, which is what the beat relies on.
+                    if (modOnly && p.modulationDepth > 0f && beat > 0.0) {
+                        modPhase = wrapPhase(modPhase + beat / sampleRate)
+                        val am = ToneVoice.sineAmEnvelope(modPhase, p.modulationDepth.toDouble()).toFloat()
+                        bedL *= am
+                        bedR *= am
+                    }
+
+                    // --- sum ---
+                    mix[0] = bedL + tone[0] * beatGain
+                    mix[1] = bedR + tone[1] * beatGain
+
+                    // Global warm/tilt filter, bypassed at warmth 0.
+                    warmthFilter.process(mix, p.warmth)
+
+                    // Session-level fade in/out, constant-power against silence.
+                    var env = p.masterVolume * fadeScale
+                    if (fadeSamples > 0) {
+                        if (phaseIdx == 0 && idx < fadeSamples) {
+                            env *= fadeInGain(idx.toFloat() / fadeSamples)
+                        }
+                        if (phaseIdx == phases.lastIndex && remaining < fadeSamples) {
+                            env *= fadeOutGain(1f - remaining.toFloat() / fadeSamples)
+                        }
+                    }
+
+                    val l = softClip(mix[0] * env)
+                    val r = softClip(mix[1] * env)
+
+                    buffer[i * 2] = (l.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                    buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+                }
+
+                track.write(buffer, 0, frames * 2)
+                sampleCounter += frames
+                phaseSampleCount += frames
+
+                val elapsed = phaseSampleCount.toDouble() / sampleRate
+                val totalElapsed = phases.take(phaseIdx).sumOf { it.durationMinutes * 60.0 } + elapsed
+                onProgressUpdate?.invoke(
+                    phaseIdx,
+                    (elapsed / phaseDurationSec).toFloat().coerceIn(0f, 1f),
+                    (totalElapsed / totalDurationSec).toFloat().coerceIn(0f, 1f)
+                )
+            }
+        }
+
+        if (active()) {
+            isPlaying = false
+            onCompleted?.invoke()
+        }
+    }
+
+    private fun toneVoiceFor(
+        voice: ToneVoice,
+        p: SoundProfile,
+        phase: Phase,
+        beat: Double,
+        out: FloatArray
+    ) {
+        voice.next(
+            carrier = p.carrierHz.toDouble(),
+            beat = beat,
+            type = phase.toneType,
+            pulseDepth = p.pulseDepth.toDouble(),
+            out = out,
+            carrierMode = p.carrierMode,
+            warbleDepth = p.warbleDepth,
+            warbleRate = p.warbleRate
+        )
+    }
+
+    fun getBandLabelRes(freq: Float): Int = when {
+        freq < 1f -> R.string.band_delta_sub
+        freq < 4f -> R.string.band_delta
+        freq < 8f -> R.string.band_theta
+        freq < 13f -> R.string.band_alpha
+        freq < 30f -> R.string.band_beta
+        else -> R.string.band_gamma
+    }
+
+    fun getBandColor(freq: Float): Long = when {
+        freq < 4f -> 0xFF9C27B0
+        freq < 8f -> 0xFF2196F3
+        freq < 13f -> 0xFFA8E6CF
+        freq < 30f -> 0xFFFFEB3B
+        else -> 0xFFFF5722
+    }
+}

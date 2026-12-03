@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Local config
+local.properties
+*.jks
+*.jks.*
+*.keystore
+
+# Kotlin
+*.class
+
+# Android
+app/release/
+app/debug/
+
+# Signing (never commit)
+keystore.properties
+
+# signing credentials
+keystore.properties
+*.jks

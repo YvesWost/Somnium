@@ -1,0 +1,3 @@
+• Behoben: Stoppen nach Pause beendete die App
+• Neues Aussehen „Schwebung“: Pflaumennacht und Orchidee, ein eigenes Symbol aus den zwei Tönen, runder Start-Knopf
+• Einige Preset-Namen neutraler benannt (der Klang bleibt gleich)

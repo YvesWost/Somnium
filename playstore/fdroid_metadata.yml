@@ -1,0 +1,30 @@
+Categories:
+  - Meditation
+  - Multimedia
+  - Sports & Health
+License: GPL-3.0-only
+AuthorName: Michael Andres
+AuthorEmail: deepwave-tools@proton.me
+SourceCode: https://github.com/mandres747/DeepWave
+IssueTracker: https://github.com/mandres747/DeepWave/issues
+
+AutoName: DeepWave
+
+RepoType: git
+Repo: https://github.com/mandres747/DeepWave.git
+Binaries: https://github.com/mandres747/DeepWave/releases/download/v%v/DeepWave-%v-foss.apk
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: 73d7f85aeeaae3d81c0bc87132ba279224d5710e
+    subdir: app
+    gradle:
+      - foss
+
+AllowedAPKSigningKeys: b0fe178efdc103235048baa333116b0fa43366ec2da053e42379745fa00dae1a
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1
