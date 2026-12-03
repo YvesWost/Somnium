@@ -667,9 +667,13 @@ fun MainScreen(viewModel: SomniumViewModel) {
                     onPremium = { viewModel.showPremium = true },
                     currentTheme = themeMode,
                     currentLanguage = languageTag,
+                    currentPalette = viewModel.accentPalette,
+                    currentMood = viewModel.surfaceMood,
                     storeUrl = viewModel.storeUrl,
                     onThemeChange = { viewModel.setThemeMode(it) },
                     onLanguageChange = { viewModel.setLanguage(it) },
+                    onPaletteChange = { viewModel.setAccent(it) },
+                    onMoodChange = { viewModel.setSurface(it) },
                     onRateApp = {
                         viewModel.showSettings = false
                         viewModel.openStorePage()
@@ -694,11 +698,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
                 SoundLabSheet(
                     profile = viewModel.soundProfile,
                     onChange = { viewModel.updateSoundProfile(it) },
-                    onClose = { viewModel.showSoundLab = false },
-                    palette = viewModel.accentPalette,
-                    mood = viewModel.surfaceMood,
-                    onPaletteChange = { viewModel.setAccent(it) },
-                    onMoodChange = { viewModel.setSurface(it) }
+                    onClose = { viewModel.showSoundLab = false }
                 )
             }
         }

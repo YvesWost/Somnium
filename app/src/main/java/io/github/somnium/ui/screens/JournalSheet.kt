@@ -1,11 +1,13 @@
 package io.github.somnium.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -28,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import io.github.somnium.R
 import io.github.somnium.data.JournalEntry
 import io.github.somnium.data.Moods
+import io.github.somnium.ui.components.rememberPullDownState
+import io.github.somnium.ui.components.sheetPullDown
 import io.github.somnium.ui.theme.LocalSomniumColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -151,9 +155,16 @@ fun JournalOverlay(
 ) {
     val colors = LocalSomniumColors.current
     val dateFormat = remember { SimpleDateFormat("dd.MM.yy · HH:mm", Locale.getDefault()) }
+    val listState = rememberLazyListState()
+    val drag = rememberPullDownState(
+        atTop = { !listState.canScrollBackward },
+        onDismiss = onClose
+    )
+
+    BackHandler { onClose() }
 
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().sheetPullDown(drag),
         color = colors.surfaceDark.copy(alpha = 0.97f)
     ) {
         Column(
@@ -252,6 +263,7 @@ fun JournalOverlay(
                 Spacer(Modifier.height(8.dp))
 
                 LazyColumn(
+                    state = listState,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

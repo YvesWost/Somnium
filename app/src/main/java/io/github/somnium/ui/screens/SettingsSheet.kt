@@ -1,6 +1,11 @@
 package io.github.somnium.ui.screens
 
 import android.content.pm.ApplicationInfo
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +16,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -27,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +54,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import io.github.somnium.R
+import io.github.somnium.ui.components.SheetGrabber
+import io.github.somnium.ui.components.rememberPullDownState
+import io.github.somnium.ui.components.sheetPullDown
+import io.github.somnium.ui.theme.AccentPalette
 import io.github.somnium.ui.theme.LocalSomniumColors
+import io.github.somnium.ui.theme.SurfaceMood
 import io.github.somnium.ui.theme.ThemeMode
 import io.github.somnium.ui.theme.TitleFont
 
@@ -55,16 +70,25 @@ fun SettingsSheet(
     onPremium: () -> Unit,
     currentTheme: ThemeMode,
     currentLanguage: String,
+    currentPalette: AccentPalette,
+    currentMood: SurfaceMood,
     storeUrl: String?,
     onThemeChange: (ThemeMode) -> Unit,
     onLanguageChange: (String) -> Unit,
+    onPaletteChange: (AccentPalette) -> Unit,
+    onMoodChange: (SurfaceMood) -> Unit,
     onRateApp: () -> Unit,
     onClose: () -> Unit
 ) {
     val colors = LocalSomniumColors.current
+    val scroll = rememberScrollState()
+    val drag = rememberPullDownState(atTop = { scroll.value == 0 }, onDismiss = onClose)
+
+    // Back returns to the main screen instead of leaving the app.
+    BackHandler { onClose() }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().sheetPullDown(drag),
         color = colors.surfaceDark.copy(alpha = 0.97f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -72,7 +96,10 @@ fun SettingsSheet(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(16.dp)
+                .verticalScroll(scroll)
         ) {
+            SheetGrabber(drag)
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,6 +157,18 @@ fun SettingsSheet(
                 ),
                 selected = currentTheme.name,
                 onSelect = { onThemeChange(ThemeMode.valueOf(it)) }
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            // Appearance used to live inside the sound lab as one more card.
+            // It is a preference, not a sound parameter, so it belongs here,
+            // dressed as its own panel with the lamp gradients on show.
+            AppearancePanel(
+                palette = currentPalette,
+                mood = currentMood,
+                onPalette = onPaletteChange,
+                onMood = onMoodChange
             )
 
             // The bundled recordings are other people's work; the licences
@@ -344,4 +383,146 @@ private fun SettingsDropdown(
             }
         }
     }
+}
+
+/**
+ * Theme colour and background tone, shown as a small panel rather than a row
+ * of identical boxes: the lamp gradients are the point, so they get the room.
+ */
+@Composable
+private fun AppearancePanel(
+    palette: AccentPalette,
+    mood: SurfaceMood,
+    onPalette: (AccentPalette) -> Unit,
+    onMood: (SurfaceMood) -> Unit
+) {
+    val colors = LocalSomniumColors.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.card)
+            .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+            .padding(16.dp)
+    ) {
+        Text(
+            stringResource(R.string.lab_sec_look),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.lab_look_hint),
+            fontSize = 11.sp,
+            color = colors.textFaint,
+            lineHeight = 16.sp
+        )
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.lab_accent),
+            fontSize = 12.sp,
+            color = colors.onSurfaceMuted
+        )
+        Spacer(Modifier.height(10.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AccentPalette.entries.forEach { entry ->
+                val active = entry == palette
+                val lamp = if (colors.isDark) entry.lamp else entry.lampLight
+                val ember = if (colors.isDark) entry.ember else entry.emberLight
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(lamp, ember)))
+                        .then(
+                            if (active) Modifier.border(2.dp, colors.onSurface, CircleShape)
+                            else Modifier
+                        )
+                        .tapNoRipple { onPalette(entry) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (active) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = null,
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Text(
+            stringResource(R.string.lab_surface),
+            fontSize = 12.sp,
+            color = colors.onSurfaceMuted
+        )
+        Spacer(Modifier.height(10.dp))
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SurfaceMood.entries.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { entry ->
+                        MoodChip(
+                            label = stringResource(moodLabel(entry)),
+                            active = entry == mood,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onMood(entry) }
+                        )
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoodChip(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = LocalSomniumColors.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .then(
+                if (active) Modifier.background(
+                    Brush.linearGradient(listOf(colors.accentPrimary, colors.accentEmber))
+                ) else Modifier
+                    .background(colors.raised)
+                    .border(1.dp, colors.line, RoundedCornerShape(14.dp))
+            )
+            .tapNoRipple(onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            color = if (active) colors.onAccent else colors.onSurfaceMuted,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+private fun moodLabel(m: SurfaceMood): Int = when (m) {
+    SurfaceMood.NIGHT -> R.string.mood_night
+    SurfaceMood.CHARCOAL -> R.string.mood_charcoal
+    SurfaceMood.SLATE -> R.string.mood_slate
+    SurfaceMood.PLUM -> R.string.mood_plum
+}
+
+@Composable
+private fun Modifier.tapNoRipple(onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this.clickable(interactionSource = interaction, indication = null, onClick = onClick)
 }

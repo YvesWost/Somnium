@@ -1,10 +1,12 @@
 package io.github.somnium.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.somnium.R
 import io.github.somnium.data.JournalEntry
+import io.github.somnium.ui.components.rememberPullDownState
+import io.github.somnium.ui.components.sheetPullDown
 import io.github.somnium.ui.theme.LocalSomniumColors
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -92,14 +96,23 @@ fun StatisticsOverlay(
 ) {
     val colors = LocalSomniumColors.current
     val stats = remember(entries) { computeStats(entries) }
+    val listState = rememberLazyListState()
+    val drag = rememberPullDownState(
+        atTop = { !listState.canScrollBackward },
+        onDismiss = onClose
+    )
+
+    BackHandler { onClose() }
 
     Box(
         modifier = Modifier
+            .sheetPullDown(drag)
             .fillMaxSize()
             .background(colors.surfaceDark.copy(alpha = 0.95f))
             .clickable(enabled = false) {}
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)

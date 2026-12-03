@@ -1,5 +1,6 @@
 package io.github.somnium.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,9 +61,10 @@ import io.github.somnium.data.SceneMode
 import io.github.somnium.data.ScenePresets
 import io.github.somnium.data.SoundProfile
 import io.github.somnium.data.SpectrumSpec
-import io.github.somnium.ui.theme.AccentPalette
+import io.github.somnium.ui.components.SheetGrabber
+import io.github.somnium.ui.components.rememberPullDownState
+import io.github.somnium.ui.components.sheetPullDown
 import io.github.somnium.ui.theme.LocalSomniumColors
-import io.github.somnium.ui.theme.SurfaceMood
 import io.github.somnium.ui.theme.TitleFont
 import java.util.Locale
 
@@ -71,34 +73,45 @@ import java.util.Locale
  *
  * Visual language follows Whisper Noise: a card is a quiet rounded surface,
  * and only the thing that is currently selected lights up with the lamp
- * gradient. Sections collapse so the page opens short and the user drills into
- * the one group they care about.
+ * gradient. Every card starts folded and the set behaves like an accordion:
+ * opening one folds whichever was open before, so the page never turns into
+ * the wall of sliders it used to be.
  */
 @Composable
 fun SoundLabSheet(
     profile: SoundProfile,
     onChange: (SoundProfile) -> Unit,
-    onClose: () -> Unit,
-    palette: AccentPalette = AccentPalette.EMBER,
-    mood: SurfaceMood = SurfaceMood.NIGHT,
-    onPaletteChange: (AccentPalette) -> Unit = {},
-    onMoodChange: (SurfaceMood) -> Unit = {}
+    onClose: () -> Unit
 ) {
     val colors = LocalSomniumColors.current
+    val scroll = rememberScrollState()
+    val drag = rememberPullDownState(atTop = { scroll.value == 0 }, onDismiss = onClose)
+
+    // Back returns to the main screen instead of leaving the app.
+    BackHandler { onClose() }
 
     var drawingSpectrum by remember { mutableStateOf(false) }
+    // null means every card is folded, which is how the lab opens.
+    var openCard by remember { mutableStateOf<String?>(null) }
+
+    fun toggle(key: String) {
+        openCard = if (openCard == key) null else key
+    }
+
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().sheetPullDown(drag),
         color = colors.surfaceDark,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
     ) {
         Column(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .verticalScroll(rememberScrollState(), enabled = !drawingSpectrum)
+                .verticalScroll(scroll, enabled = !drawingSpectrum)
                 .padding(horizontal = 16.dp)
-                .padding(top = 14.dp, bottom = 28.dp)
+                .padding(bottom = 28.dp)
         ) {
+            SheetGrabber(drag)
+
             // ---- header ----
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -133,7 +146,11 @@ fun SoundLabSheet(
             Spacer(Modifier.height(16.dp))
 
             // ---- scenes ----
-            LabCard(title = stringResource(R.string.lab_sec_scene), expandedByDefault = true) {
+            LabCard(
+                title = stringResource(R.string.lab_sec_scene),
+                expanded = openCard == "scene",
+                onToggle = { toggle("scene") }
+            ) {
                 Hint(stringResource(R.string.lab_scene_hint))
                 Spacer(Modifier.height(10.dp))
                 SegmentedRow(
@@ -145,7 +162,11 @@ fun SoundLabSheet(
             }
 
             // ---- beat presence ----
-            LabCard(title = stringResource(R.string.lab_sec_presence), expandedByDefault = true) {
+            LabCard(
+                title = stringResource(R.string.lab_sec_presence),
+                expanded = openCard == "presence",
+                onToggle = { toggle("presence") }
+            ) {
                 Hint(stringResource(R.string.lab_presence_hint))
                 Spacer(Modifier.height(10.dp))
                 SegmentedRow(
@@ -177,7 +198,11 @@ fun SoundLabSheet(
             }
 
             // ---- carrier ----
-            LabCard(title = stringResource(R.string.lab_sec_carrier)) {
+            LabCard(
+                title = stringResource(R.string.lab_sec_carrier),
+                expanded = openCard == "carrier",
+                onToggle = { toggle("carrier") }
+            ) {
                 Hint(stringResource(R.string.lab_carrier_hint))
                 Spacer(Modifier.height(10.dp))
                 LampSlider(
@@ -224,7 +249,11 @@ fun SoundLabSheet(
             }
 
             // ---- noise bed ----
-            LabCard(title = stringResource(R.string.lab_sec_bed)) {
+            LabCard(
+                title = stringResource(R.string.lab_sec_bed),
+                expanded = openCard == "bed",
+                onToggle = { toggle("bed") }
+            ) {
                 Hint(stringResource(R.string.lab_bed_hint))
                 Spacer(Modifier.height(10.dp))
                 SegmentedRow(
@@ -261,7 +290,11 @@ fun SoundLabSheet(
             }
 
             // ---- shaping ----
-            LabCard(title = stringResource(R.string.lab_sec_shape)) {
+            LabCard(
+                title = stringResource(R.string.lab_sec_shape),
+                expanded = openCard == "shape",
+                onToggle = { toggle("shape") }
+            ) {
                 LampSlider(
                     title = stringResource(R.string.lab_warmth),
                     value = profile.warmth,
@@ -301,34 +334,12 @@ fun SoundLabSheet(
                 Hint(stringResource(R.string.lab_breath_hint))
             }
 
-            // ---- appearance ----
-            LabCard(title = stringResource(R.string.lab_sec_look)) {
-                Hint(stringResource(R.string.lab_look_hint))
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    stringResource(R.string.lab_accent),
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceMuted,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                AccentSwatches(selected = palette, onSelect = onPaletteChange)
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    stringResource(R.string.lab_surface),
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceMuted,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-                SegmentedRow(
-                    options = SurfaceMood.entries.toList(),
-                    selected = mood,
-                    label = { stringResource(moodLabel(it)) },
-                    onSelect = onMoodChange
-                )
-            }
-
             // ---- output ----
-            LabCard(title = stringResource(R.string.lab_sec_output)) {
+            LabCard(
+                title = stringResource(R.string.lab_sec_output),
+                expanded = openCard == "output",
+                onToggle = { toggle("output") }
+            ) {
                 LampSlider(
                     title = stringResource(R.string.lab_master),
                     value = profile.masterVolume,
@@ -349,15 +360,15 @@ fun SoundLabSheet(
     }
 }
 
-/** A quiet rounded card with a collapsible body. */
+/** A quiet rounded card whose body folds away unless this card is the open one. */
 @Composable
 private fun LabCard(
     title: String,
-    expandedByDefault: Boolean = false,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     body: @Composable () -> Unit
 ) {
     val colors = LocalSomniumColors.current
-    var expanded by remember { mutableStateOf(expandedByDefault) }
 
     Column(
         modifier = Modifier
@@ -370,7 +381,7 @@ private fun LabCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickableNoRipple { expanded = !expanded }
+                .clickableNoRipple(onToggle)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -509,33 +520,6 @@ private fun <T> SegmentedRow(
     }
 }
 
-/** Round swatches showing each palette's lamp gradient. */
-@Composable
-private fun AccentSwatches(selected: AccentPalette, onSelect: (AccentPalette) -> Unit) {
-    val colors = LocalSomniumColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        AccentPalette.entries.forEach { p ->
-            val active = p == selected
-            val lamp = if (colors.isDark) p.lamp else p.lampLight
-            val ember = if (colors.isDark) p.ember else p.emberLight
-            Box(
-                modifier = Modifier
-                    .size(if (active) 40.dp else 34.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(lamp, ember)))
-                    .then(
-                        if (active) Modifier.border(2.dp, colors.onSurface, CircleShape)
-                        else Modifier
-                    )
-                    .clickableNoRipple { onSelect(p) }
-            )
-        }
-    }
-}
-
 /** 32-band curve editor; drag to draw. */
 @Composable
 private fun SpectrumEditor(
@@ -651,13 +635,6 @@ private fun noiseLabel(n: NoiseColor): Int = when (n) {
     NoiseColor.BROWN -> R.string.noise_brown
     NoiseColor.SPEECH_MASK -> R.string.noise_speechmask
     NoiseColor.CUSTOM -> R.string.noise_custom
-}
-
-private fun moodLabel(m: SurfaceMood): Int = when (m) {
-    SurfaceMood.NIGHT -> R.string.mood_night
-    SurfaceMood.CHARCOAL -> R.string.mood_charcoal
-    SurfaceMood.SLATE -> R.string.mood_slate
-    SurfaceMood.PLUM -> R.string.mood_plum
 }
 
 /** A quiet row with a lamp-coloured pill switch. */

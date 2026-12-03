@@ -2,6 +2,7 @@ package io.github.somnium.ui.screens
 
 import android.app.Activity
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,9 @@ import io.github.somnium.R
 import io.github.somnium.billing.Access
 import io.github.somnium.billing.Entitlements
 import io.github.somnium.billing.PurchaseResult
+import io.github.somnium.ui.components.SheetGrabber
+import io.github.somnium.ui.components.rememberPullDownState
+import io.github.somnium.ui.components.sheetPullDown
 import io.github.somnium.ui.theme.LocalSomniumColors
 import io.github.somnium.ui.theme.TitleFont
 
@@ -63,6 +67,10 @@ fun PremiumSheet(
 ) {
     val colors = LocalSomniumColors.current
     val context = LocalContext.current
+    val scroll = rememberScrollState()
+    val drag = rememberPullDownState(atTop = { scroll.value == 0 }, onDismiss = onClose)
+
+    BackHandler { onClose() }
 
     fun buy(productId: String) {
         val activity = context as? Activity
@@ -83,7 +91,7 @@ fun PremiumSheet(
     }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().sheetPullDown(drag),
         color = colors.surfaceDark.copy(alpha = 0.97f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -91,8 +99,9 @@ fun PremiumSheet(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
         ) {
+            SheetGrabber(drag)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

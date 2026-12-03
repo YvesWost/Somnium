@@ -1,5 +1,6 @@
 package io.github.somnium.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.somnium.R
+import io.github.somnium.ui.components.SheetGrabber
+import io.github.somnium.ui.components.rememberPullDownState
+import io.github.somnium.ui.components.sheetPullDown
 import io.github.somnium.data.RhythmMode
 import io.github.somnium.data.RhythmPattern
 import io.github.somnium.data.RhythmStep
@@ -83,9 +87,13 @@ fun RhythmSheet(
     onClose: () -> Unit
 ) {
     val colors = LocalSomniumColors.current
+    val scroll = rememberScrollState()
+    val drag = rememberPullDownState(atTop = { scroll.value == 0 }, onDismiss = onClose)
+
+    BackHandler { onClose() }
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().sheetPullDown(drag),
         color = colors.surfaceDark.copy(alpha = 0.97f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -93,8 +101,9 @@ fun RhythmSheet(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
         ) {
+            SheetGrabber(drag)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
