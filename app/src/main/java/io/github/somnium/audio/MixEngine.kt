@@ -36,13 +36,11 @@ import kotlin.math.pow
 class MixEngine(private val sampleRate: Int = 44100) {
 
     /**
-     * Fixed level for the ambient bus. The bus no longer follows the session's
-     * master volume, so this keeps it at the loudness the default master
-     * position used to give it: the change is about independence, not about a
-     * jump in volume. Per-layer sliders and the calibration trims stay its
-     * only level controls.
+     * Fixed level for the ambient bus. The bus does not follow the session's
+     * master volume, so its only level controls are the per-layer sliders and
+     * the calibration trims; this factor sits on top of those at unity.
      */
-    private val ambientBusTrim = 0.7f
+    private val ambientBusTrim = 1f
 
     private var audioTrack: AudioTrack? = null
     private var thread: Thread? = null
