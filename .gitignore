@@ -21,6 +21,7 @@ local.properties
 # Android
 app/release/
 app/debug/
+compiled/
 
 # Signing (never commit)
 keystore.properties

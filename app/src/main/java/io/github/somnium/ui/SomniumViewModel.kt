@@ -375,7 +375,6 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
 
     /** Container for the next export; AAC by default because WAV is huge. */
     var exportFormat by mutableStateOf(io.github.somnium.audio.ExportFormat.M4A)
-        private set
 
     private var sessionStartTime: Long = 0L
 

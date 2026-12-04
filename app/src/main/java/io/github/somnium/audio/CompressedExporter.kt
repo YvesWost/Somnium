@@ -70,17 +70,22 @@ class CompressedExporter {
         val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
             ?: return@withContext WavExporter.ExportResult(false, outName, context.getString(R.string.export_file_error))
 
-        var pfd: ParcelFileDescriptor? = null
-        var muxer: MediaMuxer? = null
-        var codec: MediaCodec? = null
+        // The cleanup handles are nullable and only ever read in `catch`; the
+        // objects the pipeline actually drives are local vals, so they stay
+        // non-null inside the drain lambda without relying on smart casts.
+        var pfdRef: ParcelFileDescriptor? = null
+        var muxerRef: MediaMuxer? = null
+        var codecRef: MediaCodec? = null
         try {
-            pfd = context.contentResolver.openFileDescriptor(uri, "rw")
+            val pfd = context.contentResolver.openFileDescriptor(uri, "rw")
                 ?: throw java.io.IOException("cannot open export file")
-            muxer = MediaMuxer(
+            pfdRef = pfd
+            val muxer = MediaMuxer(
                 pfd.fileDescriptor,
                 if (isAac) MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
                 else MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG
             )
+            muxerRef = muxer
             val encMime = if (isAac) MediaFormat.MIMETYPE_AUDIO_AAC else MediaFormat.MIMETYPE_AUDIO_OPUS
             val encFormat = MediaFormat.createAudioFormat(encMime, sampleRate, 2).apply {
                 setInteger(MediaFormat.KEY_BIT_RATE, if (isAac) 192_000 else 128_000)
@@ -89,7 +94,8 @@ class CompressedExporter {
                     setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
                 }
             }
-            codec = MediaCodec.createEncoderByType(encMime)
+            val codec = MediaCodec.createEncoderByType(encMime)
+            codecRef = codec
             codec.configure(encFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
 
@@ -167,20 +173,20 @@ class CompressedExporter {
 
             codec.stop()
             codec.release()
-            codec = null
+            codecRef = null
             muxer.stop()
             muxer.release()
-            muxer = null
+            muxerRef = null
             pfd.close()
-            pfd = null
+            pfdRef = null
 
             val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
             context.contentResolver.update(uri, done, null, null)
             WavExporter.ExportResult(true, outName)
         } catch (e: Exception) {
-            try { codec?.release() } catch (_: Exception) {}
-            try { muxer?.release() } catch (_: Exception) {}
-            try { pfd?.close() } catch (_: Exception) {}
+            try { codecRef?.release() } catch (_: Exception) {}
+            try { muxerRef?.release() } catch (_: Exception) {}
+            try { pfdRef?.close() } catch (_: Exception) {}
             context.contentResolver.delete(uri, null, null)
             WavExporter.ExportResult(false, outName, e.message)
         }
