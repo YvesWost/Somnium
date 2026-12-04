@@ -465,4 +465,13 @@
     <string name="background_brown">棕噪</string>
     <string name="tone_binaural">双耳</string>
     <string name="tone_isochronic">等时</string>
+
+    <!-- 载波卡：四个芯片排成两行，选“等时音”时下方再出现音色一行。 -->
+    <string name="carrier_isochronic">等时音</string>
+    <string name="lab_timbre">音色</string>
+    <string name="lab_timbre_hint">等时音每个脉冲里用什么波形。正弦最干净，三角更柔和，软方更清楚，明亮最亮。选了“等时音”后，各相位自己的声音类型不再生效。</string>
+    <string name="timbre_sine">正弦</string>
+    <string name="timbre_triangle">三角</string>
+    <string name="timbre_soft">软方</string>
+    <string name="timbre_bright">明亮</string>
 </resources>

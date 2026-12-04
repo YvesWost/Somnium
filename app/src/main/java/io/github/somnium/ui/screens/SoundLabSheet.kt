@@ -61,6 +61,7 @@ import io.github.somnium.data.SceneMode
 import io.github.somnium.data.ScenePresets
 import io.github.somnium.data.SoundProfile
 import io.github.somnium.data.SpectrumSpec
+import io.github.somnium.data.Timbre
 import io.github.somnium.ui.components.SheetGrabber
 import io.github.somnium.ui.components.rememberPullDownState
 import io.github.somnium.ui.components.sheetPullDown
@@ -219,6 +220,25 @@ fun SoundLabSheet(
                     label = { stringResource(carrierLabel(it)) },
                     onSelect = { onChange(profile.copy(carrierMode = it)) }
                 )
+                AnimatedVisibility(profile.carrierMode == CarrierMode.ISOCHRONIC) {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            stringResource(R.string.lab_timbre),
+                            fontSize = 11.sp,
+                            color = colors.onSurfaceMuted
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        SegmentedRow(
+                            options = Timbre.entries.toList(),
+                            selected = profile.timbre,
+                            label = { stringResource(timbreLabel(it)) },
+                            onSelect = { onChange(profile.copy(timbre = it)) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Hint(stringResource(R.string.lab_timbre_hint))
+                    }
+                }
                 AnimatedVisibility(profile.carrierMode == CarrierMode.WARBLE) {
                     Column {
                         Spacer(Modifier.height(6.dp))
@@ -627,6 +647,14 @@ private fun carrierLabel(c: CarrierMode): Int = when (c) {
     CarrierMode.PURE -> R.string.carrier_pure
     CarrierMode.WARBLE -> R.string.carrier_warble
     CarrierMode.NARROWBAND -> R.string.carrier_narrowband
+    CarrierMode.ISOCHRONIC -> R.string.carrier_isochronic
+}
+
+private fun timbreLabel(t: Timbre): Int = when (t) {
+    Timbre.SINE -> R.string.timbre_sine
+    Timbre.TRIANGLE -> R.string.timbre_triangle
+    Timbre.SOFT -> R.string.timbre_soft
+    Timbre.BRIGHT -> R.string.timbre_bright
 }
 
 private fun noiseLabel(n: NoiseColor): Int = when (n) {

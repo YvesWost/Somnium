@@ -519,4 +519,14 @@
     <string name="background_brown">Braun</string>
     <string name="tone_binaural">Binaural</string>
     <string name="tone_isochronic">Isochron</string>
+
+    <!-- Carrier card: the four chips are two rows of two, and isochronic adds
+         its own waveform row underneath. -->
+    <string name="carrier_isochronic">Isochron</string>
+    <string name="lab_timbre">Klangfarbe</string>
+    <string name="lab_timbre_hint">Wellenform in jedem Puls. Sinus ist am klarsten, Dreieck weicher, weiches Rechteck deutlicher, Hell am hellsten. Diese Wahl überschreibt zugleich die Klangart aller Phasen.</string>
+    <string name="timbre_sine">Sinus</string>
+    <string name="timbre_triangle">Dreieck</string>
+    <string name="timbre_soft">Weich</string>
+    <string name="timbre_bright">Hell</string>
 </resources>

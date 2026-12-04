@@ -4,6 +4,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import io.github.somnium.R
 import io.github.somnium.data.BeatAudibility
+import io.github.somnium.data.CarrierMode
 import io.github.somnium.data.ModulationType
 import io.github.somnium.data.NoiseColor
 import io.github.somnium.data.Phase
@@ -666,15 +667,21 @@ class MixEngine(private val sampleRate: Int = 44100) {
         beat: Double,
         out: FloatArray
     ) {
+        // "Isochronic" chosen in the lab is a carrier decision, so it has to
+        // win over the phase's own type; otherwise the chip would promise
+        // pulses that the phase keeps vetoing. Picking it also means "no
+        // warble": the two chips sit in the same group.
+        val gated = p.carrierMode == CarrierMode.ISOCHRONIC
         voice.next(
             carrier = p.carrierHz.toDouble(),
             beat = beat,
-            type = phase.toneType,
+            type = if (gated) ToneType.ISOCHRONIC else phase.toneType,
             pulseDepth = p.pulseDepth.toDouble(),
             out = out,
-            carrierMode = p.carrierMode,
+            carrierMode = if (gated) CarrierMode.PURE else p.carrierMode,
             warbleDepth = p.warbleDepth,
-            warbleRate = p.warbleRate
+            warbleRate = p.warbleRate,
+            timbre = p.timbre
         )
     }
 

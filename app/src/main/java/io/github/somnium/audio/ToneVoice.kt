@@ -1,8 +1,12 @@
 package io.github.somnium.audio
 
 import io.github.somnium.data.CarrierMode
+import io.github.somnium.data.Timbre
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.random.Random
 import kotlin.math.sin
 
@@ -41,6 +45,7 @@ class ToneVoice(private val sampleRate: Int) {
      * [warbleDepth] fractional frequency deviation (0.01 = +/-1%).
      * [warbleRate] Hz of that deviation, typically 4-8.
      * [pulseDepth] only matters for isochronic tones.
+     * [timbre] only matters for isochronic tones.
      */
     fun next(
         carrier: Double,
@@ -50,7 +55,8 @@ class ToneVoice(private val sampleRate: Int) {
         out: FloatArray,
         carrierMode: CarrierMode = CarrierMode.WARBLE,
         warbleDepth: Float = 0.01f,
-        warbleRate: Float = 6f
+        warbleRate: Float = 6f,
+        timbre: Timbre = Timbre.SINE
     ) {
         // The warble is shared by both ears so it never contaminates the
         // interaural difference, which is the thing carrying the beat.
@@ -89,7 +95,11 @@ class ToneVoice(private val sampleRate: Int) {
                 pulsePhase = wrapPhase(pulsePhase + beat / sampleRate)
                 val base = when (carrierMode) {
                     CarrierMode.NARROWBAND -> narrowBand(0, fcL)
-                    else -> sin(2 * PI * leftPhase).toFloat()
+                    // The timbre lives here and nowhere else: under the gate
+                    // the beat is temporal, so partials cannot smear it, while
+                    // in the binaural branch they would add extra beats at 2Δ
+                    // and 3Δ on top of the one difference being listened to.
+                    else -> WAVE_TABLES[timbre.ordinal].at(leftPhase)
                 }
                 val gate = isochronicGate(pulsePhase, edgeFraction(beat, sampleRate), pulseDepth)
                 val s = (base * gate).toFloat()
@@ -147,6 +157,71 @@ class ToneVoice(private val sampleRate: Int) {
         fun sineAmEnvelope(phase: Double, depth: Double): Double {
             val s = 0.5 + 0.5 * sin(2.0 * PI * phase)
             return 1.0 - depth.coerceIn(0.0, 1.0) * (1.0 - s)
+        }
+
+        // --- Isochronic timbres ---
+
+        /** 4096 points of one period; the phase is already 0..1, so no rate tie. */
+        private const val TABLE_SIZE = 4096
+
+        private val WAVE_TABLES: Array<WaveTable> by lazy {
+            Array(Timbre.entries.size) { buildTable(Timbre.entries[it]) }
+        }
+
+        /**
+         * One period, peak-normalised. Peak rather than RMS on purpose: the
+         * gate scales whatever comes out, so a table with a higher crest would
+         * simply sound quieter between pulses and louder on them.
+         */
+        private fun buildTable(timbre: Timbre): WaveTable {
+            val parts = partials(timbre)
+            val table = FloatArray(TABLE_SIZE)
+            var peak = 0.0
+            for (i in 0 until TABLE_SIZE) {
+                val x = i.toDouble() / TABLE_SIZE
+                var v = 0.0
+                for ((ratio, amp) in parts) v += amp * sin(2.0 * PI * ratio * x)
+                table[i] = v.toFloat()
+                peak = maxOf(peak, abs(v))
+            }
+            if (peak > 0.0) {
+                val scale = (1.0 / peak).toFloat()
+                for (i in table.indices) table[i] *= scale
+            }
+            return WaveTable(table)
+        }
+
+        /**
+         * Additive recipes, kept low enough that the highest partial of a
+         * 900 Hz carrier stays under 10 kHz: no aliasing, no band-limiting
+         * filter needed at playback time.
+         */
+        private fun partials(timbre: Timbre): List<Pair<Double, Double>> = when (timbre) {
+            Timbre.SINE -> listOf(1.0 to 1.0)
+            Timbre.TRIANGLE -> listOf(
+                1.0 to 1.0,
+                3.0 to -1.0 / 9,
+                5.0 to 1.0 / 25,
+                7.0 to -1.0 / 49,
+                9.0 to 1.0 / 81
+            )
+            Timbre.SOFT -> listOf(1.0, 3.0, 5.0, 7.0, 9.0, 11.0).map { n ->
+                n to (1.0 / n) * exp(-(n - 1.0) / 8.0)
+            }
+            Timbre.BRIGHT -> (1..10).map { n ->
+                n.toDouble() to (1.0 / n) * exp(-(n - 1.0) / 10.0)
+            }
+        }
+
+        private class WaveTable(private val samples: FloatArray) {
+            /** Linear interpolation; a 4096-point table is inaudibly coarse. */
+            fun at(phase: Double): Float {
+                val x = (phase - floor(phase)) * samples.size
+                val i = x.toInt().coerceIn(0, samples.size - 1)
+                val next = if (i + 1 == samples.size) 0 else i + 1
+                val frac = (x - i).toFloat()
+                return samples[i] + (samples[next] - samples[i]) * frac
+            }
         }
     }
 }

@@ -519,4 +519,14 @@
     <string name="background_brown">Brown</string>
     <string name="tone_binaural">Binaural</string>
     <string name="tone_isochronic">Isochronic</string>
+
+    <!-- Carrier card: the four chips are two rows of two, and isochronic adds
+         its own waveform row underneath. -->
+    <string name="carrier_isochronic">Isochronic</string>
+    <string name="lab_timbre">Timbre</string>
+    <string name="lab_timbre_hint">Waveform inside each pulse. Sine is the cleanest, triangle softer, soft square clearer, bright the brightest. Choosing isochronic here also overrides the sound type of every phase.</string>
+    <string name="timbre_sine">Sine</string>
+    <string name="timbre_triangle">Triangle</string>
+    <string name="timbre_soft">Soft square</string>
+    <string name="timbre_bright">Bright</string>
 </resources>

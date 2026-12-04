@@ -12,7 +12,15 @@ enum class CarrierMode {
     WARBLE,
 
     /** Band-limited noise around the carrier instead of a sine. */
-    NARROWBAND
+    NARROWBAND,
+
+    /**
+     * The carrier is gated at the phase's beat rate: one tone, both ears the
+     * same, the rhythm carried by silence between pulses. Picking this in the
+     * sound lab overrides each phase's own type, because otherwise the chip
+     * would promise pulses that the phase could still veto.
+     */
+    ISOCHRONIC
 }
 
 /**
@@ -89,6 +97,8 @@ data class SoundProfile(
 
     /** Isochronic pulse depth, 1 = fully off between pulses. */
     val pulseDepth: Float = 1f,
+    /** Waveform inside each isochronic pulse. Ignored by the other modes. */
+    val timbre: Timbre = Timbre.SINE,
 
     val masterVolume: Float = 0.7f,
     val transitionMs: Int = 1200
