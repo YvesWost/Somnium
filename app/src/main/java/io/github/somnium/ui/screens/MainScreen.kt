@@ -215,7 +215,7 @@ fun MainScreen(viewModel: SomniumViewModel) {
                         // Six buttons share one row, about 50 dp each on a phone:
                         // with the 12 dp padding a two-digit count wrapped to two lines.
                         Row(
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)
                         ) {
@@ -240,7 +240,10 @@ fun MainScreen(viewModel: SomniumViewModel) {
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Box(modifier = Modifier.padding(12.dp)) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Icon(Icons.Default.BarChart, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
                                 if (!access.premium) Box(Modifier.align(Alignment.BottomEnd)) { LockBadge() }
                             }
@@ -254,7 +257,10 @@ fun MainScreen(viewModel: SomniumViewModel) {
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Box(modifier = Modifier.padding(12.dp)) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Icon(
                                     Icons.Default.Bedtime,
                                     stringResource(R.string.mixer_open),
@@ -273,7 +279,10 @@ fun MainScreen(viewModel: SomniumViewModel) {
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Box(modifier = Modifier.padding(12.dp)) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 Icons.Default.Tune,
                                 stringResource(R.string.lab_entry),
@@ -290,7 +299,10 @@ fun MainScreen(viewModel: SomniumViewModel) {
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Box(modifier = Modifier.padding(12.dp)) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Icon(
                                     Icons.Default.Speed,
                                     stringResource(R.string.rhythm_open),
@@ -308,7 +320,10 @@ fun MainScreen(viewModel: SomniumViewModel) {
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Box(modifier = Modifier.padding(12.dp)) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(Icons.Default.Settings, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
                         }
                     }

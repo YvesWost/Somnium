@@ -30,7 +30,9 @@
     <string name="sound_water">流水</string>
     <string name="settings_credits">声音素材署名</string>
     <string name="credits_title">环境声素材署名</string>
-    <string name="credits_body">环境声采用 Whisper Noise 原录音（MIT，© 2026 ilyas mutlu）。\n自然与环境录音：Mixkit 免版税许可。\n图书馆：el mar（TU Delft），Wikimedia Commons，CC BY 3.0。\n风扇声：ffmpeg 合成。\n完整声明见 assets/ambient/NOTICE.txt。</string>
+    <string name="credits_body">环境声原录音，含雨、溪流、风、海浪|Whisper Noise，ilyas mutlu|MIT\n自然与城市环境声|Mixkit|Mixkit 免版税许可\n图书馆室内声|el mar，TU Delft 图书馆，Wikimedia Commons|CC BY 3.0\n风扇与合成声音层|Somnium，ffmpeg 合成|GPL-3.0-only</string>
+    <string name="credits_header">录音或声音层|来源|许可</string>
+    <string name="licenses_header">项目或库|作者或维护者|许可</string>
     <string name="share_session">分享会话</string>
     <string name="share_session_desc">分享此会话的链接</string>
     <string name="export">导出</string>
@@ -319,7 +321,7 @@
     <string name="sleep_wake_row">明早用渐起唤醒我</string>
     <string name="sleep_wake_existing">已设定 %1$s 的闹钟，含唤醒渐起。</string>
     <string name="sleep_wake_teaser">明天温和醒来 · 声音闹钟</string>
-    <string name="settings_version">版本 %1$s（%2$d）</string>
+    <string name="settings_version">版本 %1$s</string>
     <string name="premium_header">全部功能已包含</string>
     <string name="premium_intro">Somnium 是 GPL-3.0 自由软件。所有声音层、预设与导出对所有人开放，无订阅、无广告、无账号。</string>
     <string name="premium_feature_presets">睡眠、专注与放松的扩展预设</string>
@@ -422,7 +424,7 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">许可协议</string>
     <string name="licenses_title">许可协议</string>
-    <string name="licenses_body">Somnium（本项目）— GPL-3.0-only\nDeepWave — 本代码库沿用的基底应用 — GPL-3.0-only\nWhisper Noise，© 2026 ilyas mutlu — 环境声原录音 — MIT\nChroma Doze，pmarks-net/chromadoze — 噪声整形参考 — GPL-3.0-only\nMixkit — 免版税音效许可\nel mar / TU Delft 图书馆，经 Wikimedia Commons — CC BY 3.0\nJetpack Compose、AndroidX、Kotlin — Apache-2.0\n完整许可文本见 LICENSE 与 assets/ambient/NOTICE.txt</string>
+    <string name="licenses_body">Somnium|YvesWost|GPL-3.0-only\nDeepWave，本代码库的基底|DeepWave 贡献者|GPL-3.0-only\nChroma Doze，噪声整形参考|pmarks-net|GPL-3.0-only\nJetpack Compose、AndroidX、Kotlin|Google、JetBrains|Apache-2.0</string>
 
     <plurals name="phases_info">
         <item quantity="one">%1$d 段 · %2$d 分钟</item>

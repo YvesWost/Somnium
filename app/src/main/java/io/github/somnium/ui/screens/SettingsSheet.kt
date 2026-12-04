@@ -1,6 +1,5 @@
 package io.github.somnium.ui.screens
 
-import android.content.pm.ApplicationInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,6 +8,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -227,10 +227,9 @@ fun SettingsSheet(
                     },
                     title = { Text(stringResource(R.string.licenses_title)) },
                     text = {
-                        Text(
-                            stringResource(R.string.licenses_body),
-                            fontSize = 12.sp,
-                            lineHeight = 19.sp
+                        AttributionTable(
+                            header = stringResource(R.string.licenses_header),
+                            body = stringResource(R.string.licenses_body)
                         )
                     },
                     containerColor = colors.surfaceDark,
@@ -248,7 +247,12 @@ fun SettingsSheet(
                         }
                     },
                     title = { Text(stringResource(R.string.credits_title)) },
-                    text = { Text(stringResource(R.string.credits_body), fontSize = 13.sp) },
+                    text = {
+                        AttributionTable(
+                            header = stringResource(R.string.credits_header),
+                            body = stringResource(R.string.credits_body)
+                        )
+                    },
                     containerColor = colors.surfaceDark,
                     titleContentColor = colors.accentPrimary,
                     textContentColor = colors.onSurface
@@ -315,19 +319,88 @@ fun SettingsSheet(
 }
 
 /**
- * "Version 1.3.1 (8)", read from the installed package at runtime -
- * BuildConfig is not enabled in this project. Debug builds say so, because
- * they install next to the Play version under the same name.
+ * Version label, read from the installed package at runtime because BuildConfig
+ * is not enabled in this project. Only the version name is shown: the build
+ * number is noise for anyone who is not a developer.
  */
 @Composable
 private fun versionLabel(): String {
     val context = LocalContext.current
     return remember(context) {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        val code = PackageInfoCompat.getLongVersionCode(info)
-        val debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        context.getString(R.string.settings_version, info.versionName, code) + if (debug) " · Debug" else ""
+        context.getString(R.string.settings_version, info.versionName)
     }
+}
+
+/**
+ * Three column attribution table.
+ *
+ * Rows arrive as "cell|cell|cell" lines and the header uses the same shape, so
+ * every language keeps the same alignment while the strings stay in resources.
+ * Rules are drawn as hairlines instead of typed dashes, which used to wrap
+ * into the text on narrow screens.
+ */
+@Composable
+private fun AttributionTable(header: String, body: String) {
+    val colors = LocalSomniumColors.current
+    fun cells(line: String): List<String> = line.split("|").map { it.trim() }
+    val head = cells(header)
+    val rows = body.split("\n").map { cells(it) }.filter { it.size >= 3 }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 380.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            AttributionCell(head.getOrElse(0) { "" }, 4f, colors.accentPrimary, FontWeight.SemiBold)
+            AttributionCell(head.getOrElse(1) { "" }, 4f, colors.accentPrimary, FontWeight.SemiBold)
+            AttributionCell(head.getOrElse(2) { "" }, 3f, colors.accentPrimary, FontWeight.SemiBold)
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.accentPrimary.copy(alpha = 0.38f))
+        )
+        rows.forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                AttributionCell(row[0], 4f, colors.onSurface, FontWeight.Medium)
+                AttributionCell(row[1], 4f, colors.onSurfaceMuted, FontWeight.Normal)
+                AttributionCell(row[2], 3f, colors.accentPrimary.copy(alpha = 0.85f), FontWeight.Medium)
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.accentPrimary.copy(alpha = 0.12f))
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.AttributionCell(
+    text: String,
+    weight: Float,
+    color: androidx.compose.ui.graphics.Color,
+    fontWeight: FontWeight
+) {
+    Text(
+        text = text,
+        modifier = Modifier.weight(weight).padding(end = 8.dp),
+        fontSize = 11.5.sp,
+        lineHeight = 16.sp,
+        color = color,
+        fontWeight = fontWeight
+    )
 }
 
 @Composable

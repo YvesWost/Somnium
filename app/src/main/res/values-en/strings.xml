@@ -38,7 +38,9 @@
     <string name="sound_water">Water</string>
     <string name="settings_credits">Sound credits</string>
     <string name="credits_title">Ambient sound credits</string>
-    <string name="credits_body">Ambient recordings are the original files from Whisper Noise (MIT, © 2026 ilyas mutlu).\nNature and ambience: Mixkit royalty-free licence.\nLibrary: el mar, TU Delft, via Wikimedia Commons, CC BY 3.0.\nFan hum: synthetic (ffmpeg).\nFull notice: assets/ambient/NOTICE.txt.</string>
+    <string name="credits_body">Ambient recordings, rain, stream, wind, waves|Whisper Noise, ilyas mutlu|MIT\nNature and city ambience|Mixkit|Mixkit Free License\nLibrary room tone|el mar, TU Delft Library, Wikimedia Commons|CC BY 3.0\nFan hum and synthetic layers|Somnium, ffmpeg|GPL-3.0-only</string>
+    <string name="credits_header">Recording or layer|Source|Licence</string>
+    <string name="licenses_header">Project or library|Author or maintainer|Licence</string>
     <string name="share_session">Share Session</string>
     <string name="share_session_desc">Share a link to this session</string>
     <string name="export">Export</string>
@@ -395,7 +397,7 @@
     <string name="sleep_wake_row">Wake me tomorrow with the ramp</string>
     <string name="sleep_wake_existing">Alarm at %1$s is set – wake-up ramp included.</string>
     <string name="sleep_wake_teaser">Wake gently tomorrow → Sound alarm</string>
-    <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_version">Version %1$s</string>
     <!-- Premium (free download since 1.4.0) -->
     <string name="premium_header">Somnium Premium</string>
     <string name="premium_intro">Unlock once, keep it forever – no subscription, no ads, no account.</string>
@@ -500,5 +502,5 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">Licences</string>
     <string name="licenses_title">Licences</string>
-    <string name="licenses_body">Somnium (this app) — GPL-3.0-only\nDeepWave — the app this codebase grew from — GPL-3.0-only\nWhisper Noise, © 2026 ilyas mutlu — ambient recordings — MIT\nChroma Doze, pmarks-net/chromadoze — noise shaping reference — GPL-3.0-only\nMixkit — royalty-free sound effects licence\nel mar / TU Delft Library, via Wikimedia Commons — CC BY 3.0\nJetpack Compose, AndroidX, Kotlin — Apache-2.0\nFull licence texts: LICENSE and assets/ambient/NOTICE.txt</string>
+    <string name="licenses_body">Somnium|YvesWost|GPL-3.0-only\nDeepWave, this codebase grew from it|DeepWave contributors|GPL-3.0-only\nChroma Doze, noise shaping reference|pmarks-net|GPL-3.0-only\nJetpack Compose, AndroidX, Kotlin|Google, JetBrains|Apache-2.0</string>
 </resources>

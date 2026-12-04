@@ -50,11 +50,22 @@ class MixEngine(private val sampleRate: Int = 44100) {
     var onProgressUpdate: ((Int, Float, Float) -> Unit)? = null
     var onCompleted: (() -> Unit)? = null
 
-    private val framesPerBuffer get() = bufferSize / 4
+    /**
+     * Frames handed to AudioTrack per write. The track buffer holds four of
+     * these, so a scheduling delay of up to three writes is absorbed instead of
+     * draining the track and leaving a hole in the audio.
+     */
+    private val framesPerBuffer get() = (bufferSize / 16).coerceAtLeast(1024)
 
+    /**
+     * Track buffer: 1.5 x one second of stereo 16-bit audio, never below the
+     * device minimum. The old value was exactly one write, which meant the
+     * queue was empty after every write; a single late write became an audible
+     * gap of a few hundred milliseconds.
+     */
     private val bufferSize = AudioTrack.getMinBufferSize(
         sampleRate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
-    ).coerceAtLeast(sampleRate)
+    ).coerceAtLeast(sampleRate) * 3 / 2
 
     /** Live edits from the UI take effect at the next buffer. */
     fun updateProfile(p: SoundProfile) {
@@ -127,6 +138,14 @@ class MixEngine(private val sampleRate: Int = 44100) {
         track.play()
 
         thread = Thread {
+            // Java thread priority does not reach the audio scheduler; without
+            // the audio policy a GC pause or a busy main thread starves this
+            // loop and the track drains mid-session.
+            try {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
+            } catch (_: Throwable) {
+                // Fall through to the VM-level priority below.
+            }
             render(track, phases, beatFrequencyAt)
         }.apply {
             priority = Thread.MAX_PRIORITY
@@ -195,26 +214,38 @@ class MixEngine(private val sampleRate: Int = 44100) {
         phases: List<Phase>,
         beatFrequencyAt: ((Double) -> Double)?
     ) {
-        val framesPerBuffer = bufferSize / 4
-        val buffer = ShortArray(framesPerBuffer * 2)
+        // Chunks are a quarter of the track buffer, so the buffer is still
+        // partially full when the next write lands. Writing one full buffer
+        // per call left the queue empty at every handover, and any late write
+        // was heard as a gap.
+        val chunkFrames = framesPerBuffer
+        val buffer = ShortArray(chunkFrames * 2)
 
         val toneA = ToneVoice(sampleRate)
-        val toneB = ToneVoice(sampleRate)
         val noise = NoiseVoice(sampleRate)
         val ambient = AmbientVoice(sampleRate)
         val warmthFilter = WarmthFilter(sampleRate)
         val breath = BreathWave(sampleRate)
 
         val tone = FloatArray(2)
-        val toneOld = FloatArray(2)
         val bed = FloatArray(2)
         val amb = FloatArray(2)
         val mix = FloatArray(2)
-        val xf = FloatArray(2)
 
         var modPhase = 0.0
         var sampleCounter = 0L
         val totalDurationSec = phases.sumOf { it.durationMinutes.toDouble() } * 60.0
+        // Offsets precomputed once: summing the earlier phases per buffer
+        // allocated a list several times a second on the audio thread.
+        val phaseStartSec = DoubleArray(phases.size)
+        var accSec = 0.0
+        for (k in phases.indices) {
+            phaseStartSec[k] = accSec
+            accSec += phases[k].durationMinutes * 60.0
+        }
+        // Progress is a UI concern; reporting four times a second keeps Compose
+        // state writes off the audio thread's critical path.
+        var lastReportedSec = -1.0
 
         val thread = Thread.currentThread()
         fun active() = isPlaying && !thread.isInterrupted
@@ -278,6 +309,15 @@ class MixEngine(private val sampleRate: Int = 44100) {
                 val bedGain = p.noiseVolume
                 val modOnly = p.audibility == BeatAudibility.MODULATION_ONLY
 
+                // Beat of the incoming phase, evaluated once per buffer instead
+                // of once per sample.
+                val nextBeat = if (nextPhase != null) {
+                    applyModulation(
+                        nextPhase.frequency, nextPhase.modulation, 0.0,
+                        nextPhase.durationMinutes * 60.0
+                    ).toDouble()
+                } else 0.0
+
                 // Push the live ambient levels into the voice once per buffer.
                 ambient.suppressTransients = suppressTransients || p.suppressTransients
                 io.github.somnium.data.AmbientSound.entries.forEach { s ->
@@ -289,28 +329,26 @@ class MixEngine(private val sampleRate: Int = 44100) {
                     val phaseT = idx.toDouble() / sampleRate
                     val globalT = (sampleCounter + i).toDouble() / sampleRate
 
-                    val beat = beatFrequencyAt?.invoke(globalT)
+                    var beat = beatFrequencyAt?.invoke(globalT)
                         ?: applyModulation(phase.frequency, phase.modulation, phaseT, phaseDurationSec).toDouble()
 
-                    // --- crossfade window at the tail of this phase ---
+                    // --- transition window at the tail of this phase ---
                     val remaining = phaseSamples - idx
                     val inTransition = nextPhase != null && fadeSamples > 0 && remaining < fadeSamples
-                    val progress = if (inTransition) {
-                        1f - remaining.toFloat() / fadeSamples
-                    } else 0f
+
+                    if (inTransition) {
+                        // Glide the interaural difference from the outgoing beat
+                        // to the incoming one on one phase-continuous carrier.
+                        // Summing two independently running carriers at constant
+                        // power cancels whenever they drift into antiphase, and
+                        // that cancellation is what the listener heard as a hole
+                        // in the middle of a transition.
+                        val t = (1f - remaining.toFloat() / fadeSamples).coerceIn(0f, 1f)
+                        val eased = t * t * (3f - 2f * t)
+                        beat += (nextBeat - beat) * eased
+                    }
 
                     toneVoiceFor(toneA, p, phase, beat, tone)
-
-                    if (inTransition && nextPhase != null) {
-                        val nextBeat = applyModulation(
-                            nextPhase.frequency, nextPhase.modulation, 0.0,
-                            nextPhase.durationMinutes * 60.0
-                        ).toDouble()
-                        toneVoiceFor(toneB, p, nextPhase, nextBeat, toneOld)
-                        Crossfade.gains(progress, xf)
-                        tone[0] = tone[0] * xf[0] + toneOld[0] * xf[1]
-                        tone[1] = tone[1] * xf[0] + toneOld[1] * xf[1]
-                    }
 
                     // --- noise bed ---
                     noise.next(p.noiseColor, bed)
@@ -378,12 +416,15 @@ class MixEngine(private val sampleRate: Int = 44100) {
                 phaseSampleCount += frames
 
                 val elapsed = phaseSampleCount.toDouble() / sampleRate
-                val totalElapsed = phases.take(phaseIdx).sumOf { it.durationMinutes * 60.0 } + elapsed
-                onProgressUpdate?.invoke(
-                    phaseIdx,
-                    (elapsed / phaseDurationSec).toFloat().coerceIn(0f, 1f),
-                    (totalElapsed / totalDurationSec).toFloat().coerceIn(0f, 1f)
-                )
+                val totalElapsed = phaseStartSec[phaseIdx] + elapsed
+                if (totalElapsed - lastReportedSec >= 0.2 || phaseSampleCount >= phaseSamples) {
+                    lastReportedSec = totalElapsed
+                    onProgressUpdate?.invoke(
+                        phaseIdx,
+                        (elapsed / phaseDurationSec).toFloat().coerceIn(0f, 1f),
+                        (totalElapsed / totalDurationSec).toFloat().coerceIn(0f, 1f)
+                    )
+                }
             }
         }
 
@@ -412,7 +453,6 @@ class MixEngine(private val sampleRate: Int = 44100) {
         onProgress: (Float) -> Unit = {}
     ) {
         val toneA = ToneVoice(sampleRate)
-        val toneB = ToneVoice(sampleRate)
         val noise = NoiseVoice(sampleRate)
         val ambient = AmbientVoice(sampleRate)
         val warmthFilter = WarmthFilter(sampleRate)
@@ -420,11 +460,9 @@ class MixEngine(private val sampleRate: Int = 44100) {
         val rhythmScheduler = PulseScheduler(sampleRate)
         val rhythmVoice = ClickVoice(sampleRate)
         val tone = FloatArray(2)
-        val toneOld = FloatArray(2)
         val bed = FloatArray(2)
         val amb = FloatArray(2)
         val mix = FloatArray(2)
-        val xf = FloatArray(2)
         val buffer = ShortArray(framesPerBuffer * 2)
         var modPhase = 0.0
         var sampleCounter = 0L
@@ -453,28 +491,28 @@ class MixEngine(private val sampleRate: Int = 44100) {
             var phaseSampleCount = 0L
             while (phaseSampleCount < phaseSamples) {
                 val frames = minOf(framesPerBuffer.toLong(), phaseSamples - phaseSampleCount).toInt()
+                val nextBeat = if (nextPhase != null) {
+                    applyModulation(
+                        nextPhase.frequency, nextPhase.modulation, 0.0,
+                        nextPhase.durationMinutes * 60.0
+                    ).toDouble()
+                } else 0.0
                 for (i in 0 until frames) {
                     val idx = phaseSampleCount + i
                     val phaseT = idx.toDouble() / sampleRate
                     val globalT = (sampleCounter + i).toDouble() / sampleRate
-                    val beat = beatFrequencyAt?.invoke(globalT)
+                    var beat = beatFrequencyAt?.invoke(globalT)
                         ?: applyModulation(phase.frequency, phase.modulation, phaseT, phaseDurationSec).toDouble()
 
                     val remaining = phaseSamples - idx
                     val inTransition = nextPhase != null && fadeSamples > 0 && remaining < fadeSamples
-                    val progress = if (inTransition) 1f - remaining.toFloat() / fadeSamples else 0f
+                    if (inTransition) {
+                        val t = (1f - remaining.toFloat() / fadeSamples).coerceIn(0f, 1f)
+                        val eased = t * t * (3f - 2f * t)
+                        beat += (nextBeat - beat) * eased
+                    }
 
                     toneVoiceFor(toneA, p, phase, beat, tone)
-                    if (inTransition && nextPhase != null) {
-                        val nextBeat = applyModulation(
-                            nextPhase.frequency, nextPhase.modulation, 0.0,
-                            nextPhase.durationMinutes * 60.0
-                        ).toDouble()
-                        toneVoiceFor(toneB, p, nextPhase, nextBeat, toneOld)
-                        Crossfade.gains(progress, xf)
-                        tone[0] = tone[0] * xf[0] + toneOld[0] * xf[1]
-                        tone[1] = tone[1] * xf[0] + toneOld[1] * xf[1]
-                    }
 
                     noise.next(p.noiseColor, bed)
                     var bedL = bed[0] * bedGain
