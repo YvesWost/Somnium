@@ -329,6 +329,15 @@ class WakeAlarmService : Service() {
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         stopForeground(STOP_FOREGROUND_REMOVE)
+        // stopForeground only takes down the notification this instance posted.
+        // An action can reach a freshly started instance (the previous one was
+        // already torn down), and then the old tile stayed in the shade until
+        // the user swiped it by hand. Cancel by id covers both cases.
+        val nm = getSystemService(NotificationManager::class.java)
+        runCatching {
+            nm.cancel(NOTIFICATION_ID_ALARM)
+            nm.cancel(NOTIFICATION_ID_RAMP)
+        }
         stopSelf()
     }
 
@@ -427,6 +436,9 @@ class WakeAlarmService : Service() {
         stopSound()
         _ringing.value = false
         wakeLock?.let { if (it.isHeld) it.release() }
+        // No cancel() here on purpose: the system drops the foreground tile when
+        // the service dies, and a cancel from a dying instance could race a
+        // freshly posted alarm notification for the same id.
         scope.cancel()
         super.onDestroy()
     }
