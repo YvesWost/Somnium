@@ -21,13 +21,28 @@ import kotlin.math.pow
  * each side clipping on its own, and cost a second output path. Metiq's layer
  * model showed the alternative; here the layers are summed per sample instead
  * of per track, so the beat can be placed *under* the noise, and one soft
- * limiter and one warmth filter serve the whole mix.
+ * limiter serves the whole mix with one warmth curve across it.
  *
  * Phase transitions crossfade at constant power and glide the frequency,
  * rather than fading to silence and stepping. Both of the old behaviours were
  * audible events; a listener trying to work or fall asleep notices each one.
+ *
+ * The ambient layers sit on their own sub-bus. They are still summed into the
+ * same track sample by sample and still share the warmth curve, the sleep-timer
+ * fade and the one limiter, but they are not scaled by the session's master
+ * volume and not swept by the breath swell. Ambience is the one thing that must
+ * not move when the session starts, stops or breathes.
  */
 class MixEngine(private val sampleRate: Int = 44100) {
+
+    /**
+     * Fixed level for the ambient bus. The bus no longer follows the session's
+     * master volume, so this keeps it at the loudness the default master
+     * position used to give it: the change is about independence, not about a
+     * jump in volume. Per-layer sliders and the calibration trims stay its
+     * only level controls.
+     */
+    private val ambientBusTrim = 0.7f
 
     private var audioTrack: AudioTrack? = null
     private var thread: Thread? = null
@@ -272,6 +287,10 @@ class MixEngine(private val sampleRate: Int = 44100) {
         val noise = NoiseVoice(sampleRate)
         val ambient = AmbientVoice(sampleRate)
         val warmthFilter = WarmthFilter(sampleRate)
+        // Second instance, same curve: the ambient bus is filtered on its own
+        // so adding or removing a layer cannot disturb the session's filter
+        // state, and the master volume can be applied to the session alone.
+        val ambientWarmth = WarmthFilter(sampleRate)
         val breath = BreathWave(sampleRate)
 
         val tone = FloatArray(2)
@@ -312,8 +331,10 @@ class MixEngine(private val sampleRate: Int = 44100) {
             while (phaseSampleCount < phaseSamples && active()) {
                 if (isPaused) {
                     // Ambient-only pass: no phase advance, no breath modulation,
-                    // no tone - but warmth, limiter and the sleep-timer fade
-                    // still treat the bed exactly like the live mix does.
+                    // no tone. The ambient bus keeps its own warmth filter, the
+                    // sleep-timer fade and the limiter, but not the session's
+                    // master volume, so pausing does not change how loud the
+                    // room is.
                     val p = profile
                     ambient.suppressTransients = suppressTransients || p.suppressTransients
                     io.github.somnium.data.AmbientSound.entries.forEach { s ->
@@ -327,12 +348,10 @@ class MixEngine(private val sampleRate: Int = 44100) {
                             amb[0] = 0f
                             amb[1] = 0f
                         }
-                        mix[0] = amb[0]
-                        mix[1] = amb[1]
-                        warmthFilter.process(mix, p.warmth)
-                        val env = p.masterVolume * fadeScale
-                        val l = softClip(mix[0] * env)
-                        val r = softClip(mix[1] * env)
+                        ambientWarmth.process(amb, p.warmth)
+                        val g = fadeScale * ambientBusTrim
+                        val l = softClip(amb[0] * g)
+                        val r = softClip(amb[1] * g)
                         buffer[i * 2] = (l.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
                         buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
                     }
@@ -403,17 +422,24 @@ class MixEngine(private val sampleRate: Int = 44100) {
                     var bedL = bed[0] * bedGain
                     var bedR = bed[1] * bedGain
 
-                    // --- ambient layers, summed into the same bed ---
-                    // They share the swell, the warmth filter and the limiter,
-                    // so "rain + stream + pink" behaves as one surface the beat
-                    // can sit under, not as a second unrelated player.
+                    // --- ambient layers: their own sub-bus ---
+                    // They still meet the session in the same track, share the
+                    // warmth curve and the limiter, and fade with the sleep
+                    // timer - but they are not scaled by the session's master
+                    // volume and not swept by the breath swell. Summing them
+                    // into the bed made the whole room rise and fall whenever
+                    // the session did; ambience has to stay put.
+                    var ambL = 0f
+                    var ambR = 0f
                     if (ambientOn && !ambientMuted) {
                         ambient.next(amb)
-                        bedL += amb[0]
-                        bedR += amb[1]
+                        ambientWarmth.process(amb, p.warmth)
+                        val g = fadeScale * ambientBusTrim
+                        ambL = amb[0] * g
+                        ambR = amb[1] * g
                     }
 
-                    // Slow swell of the whole bed; also the audible breathing cue.
+                    // Slow swell of the noise bed; also the audible breathing cue.
                     val breathGain = if (p.followBreathingGuide && breathClock != null) {
                         breathEnvelopeGain(p.breathPhases, breathClock!!.invoke() / 1000.0, p.breathDepth)
                     } else {
@@ -452,8 +478,10 @@ class MixEngine(private val sampleRate: Int = 44100) {
                         }
                     }
 
-                    val l = softClip(mix[0] * env)
-                    val r = softClip(mix[1] * env)
+                    // The limiter sees the finished mix, session bus plus the
+                    // ambient bus, which has already had its own level applied.
+                    val l = softClip(mix[0] * env + ambL)
+                    val r = softClip(mix[1] * env + ambR)
 
                     buffer[i * 2] = (l.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
                     buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
@@ -503,6 +531,7 @@ class MixEngine(private val sampleRate: Int = 44100) {
         val noise = NoiseVoice(sampleRate)
         val ambient = AmbientVoice(sampleRate)
         val warmthFilter = WarmthFilter(sampleRate)
+        val ambientWarmth = WarmthFilter(sampleRate)
         val breath = BreathWave(sampleRate)
         val rhythmScheduler = PulseScheduler(sampleRate)
         val rhythmVoice = ClickVoice(sampleRate)
@@ -564,10 +593,16 @@ class MixEngine(private val sampleRate: Int = 44100) {
                     noise.next(p.noiseColor, bed)
                     var bedL = bed[0] * bedGain
                     var bedR = bed[1] * bedGain
+                    // Ambient is its own sub-bus here too, so an export sounds
+                    // like the live mix and not like the version before the
+                    // ambient layers were made independent.
+                    var ambL = 0f
+                    var ambR = 0f
                     if (ambientOn) {
                         ambient.next(amb)
-                        bedL += amb[0]
-                        bedR += amb[1]
+                        ambientWarmth.process(amb, p.warmth)
+                        ambL = amb[0] * ambientBusTrim
+                        ambR = amb[1] * ambientBusTrim
                     }
 
                     val breathGain = if (p.followBreathingGuide) {
@@ -598,8 +633,11 @@ class MixEngine(private val sampleRate: Int = 44100) {
                             env *= fadeOutGain(1f - remaining.toFloat() / fadeSamples)
                         }
                     }
-                    var l = softClip(mix[0] * env)
-                    var r = softClip(mix[1] * env)
+                    // The ambient bus was levelled by its own sliders and the
+                    // calibration trims, so it enters after the session's
+                    // master volume, before the shared limiter.
+                    var l = softClip(mix[0] * env + ambL)
+                    var r = softClip(mix[1] * env + ambR)
 
                     if (rhythmPulsesAt != null) {
                         rhythmScheduler.advance(rhythmPulsesAt(globalT.toInt()))

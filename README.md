@@ -5,8 +5,9 @@
 Somnium does not play back a file. It builds a sound out of layers: a noise bed you
 draw yourself, a beat that can sit on top of that bed or hide underneath it, nineteen
 field recordings, a rhythm track and a wake-up ramp. All of them meet in one mix bus,
-so level, warmth and the limiter act on the whole picture instead of on separate
-tracks that clip on their own.
+so one warmth curve and one limiter act on the whole picture instead of separate
+tracks that clip on their own. The ambient layers keep their own level: they follow
+neither the session's volume nor its breath.
 
 - Android 8.0 (API 26) and up, target API 36
 - One free build, everything included: no subscription, no ads, no account
@@ -94,8 +95,9 @@ about comfort and how long you want to keep listening, not about efficacy.
 ### Ambient mixer — nineteen recordings
 
 The ambient layer is independent of the session: pausing or stopping the session does
-not touch it, and it has its own start and stop at the bottom of the mixer. A sleep
-timer fades everything out together.
+not touch it, and it has its own start and stop at the bottom of the mixer. Its
+loudness comes from its own sliders; the session volume and the breath swell do not
+move it. A sleep timer fades everything out together.
 
 | | | | |
 |---|---|---|---|
@@ -241,8 +243,10 @@ One `AudioTrack`, every layer summed into it per sample:
    (the assets are stored uncompressed for that reason), loops it and applies the
    calibration trim.
 5. `RhythmVoice` and `ChimeVoice` add the beat and the bowl.
-6. The sum takes the breath envelope, then the warmth filter, then master level and the
-   sleep-timer fade, and finally a soft limiter; only then does it reach the track.
+6. The bed and the beat take the breath envelope, the warmth curve and the session
+   level. The ambient bus takes the same warmth curve at its own level, and the
+   sleep-timer fade applies to both. They meet after the session level, and the
+   limiter sees the finished mix.
 
 A few decisions that came out of listening rather than theory:
 
