@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The user's Somnium artwork, inset into the adaptive safe zone (72 of 108 dp)
-     so launcher masks never cut the moon. References the nodpi copy, not
-     @mipmap/ic_launcher, which on API 26+ is this adaptive icon itself. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetLeft="16.67%"
-    android:insetTop="16.67%"
-    android:insetRight="16.67%"
-    android:insetBottom="16.67%">
-    <bitmap
-        android:src="@drawable/ic_launcher_full"
-        android:gravity="fill" />
-</inset>
+<!-- The artwork, full-bleed on the adaptive 108 dp layer. It used to be inset
+     to the 66 dp safe zone, but that left an obvious square of one shade
+     inside the launcher mask; filling the layer lets the mask do the cropping,
+     so the moon and its waveform run edge to edge without a seam. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_launcher_full"
+    android:gravity="fill" />

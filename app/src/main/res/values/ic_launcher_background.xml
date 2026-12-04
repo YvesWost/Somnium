@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches the outer band of the repainted artwork so the adaptive
-         foreground fades into it without a visible square edge. -->
-    <color name="ic_launcher_background">#1B152A</color>
+    <!-- The night the artwork sits on. The foreground fills the whole layer,
+         so this only shows through wherever a mask exposes the background. -->
+    <color name="ic_launcher_background">#161022</color>
 </resources>
