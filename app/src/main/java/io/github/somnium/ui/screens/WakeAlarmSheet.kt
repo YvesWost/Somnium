@@ -240,6 +240,9 @@ fun WakeAlarmSheet(
     }
 }
 
+/** Snooze gaps offered per alarm; 9 min stays first-class because it is the classic. */
+private val SNOOZE_OPTIONS = listOf(5, 9, 15, 20)
+
 @Composable
 private fun rememberRingsInToast(): (Duration?) -> Unit {
     val context = LocalContext.current
@@ -521,6 +524,14 @@ private fun AlarmEditor(
                             colors = SwitchDefaults.colors(checkedTrackColor = colors.accentPrimary)
                         )
                     }
+
+                    Spacer(Modifier.height(14.dp))
+                    EditorLabel(stringResource(R.string.wake_snooze))
+                    Spacer(Modifier.height(6.dp))
+                    ChoiceRow(
+                        SNOOZE_OPTIONS.map { it to stringResource(R.string.wake_snooze_minutes, it) },
+                        draft.snoozeMinutes
+                    ) { draft = draft.copy(snoozeMinutes = it) }
 
                     Spacer(Modifier.height(12.dp))
                     OutlinedButton(

@@ -62,6 +62,9 @@ class WakeAlarmService : Service() {
     private var alarmId: String? = null
     private var wakeAtMillis = 0L
 
+    /** Snooze gap of the alarm that is currently ringing. */
+    private var snoozeMinutes = WakeSchedule.DEFAULT_SNOOZE_MINUTES
+
     // Fade-in: from silence at fadeStartedAt to full at fadeStartedAt + fadeTotalMs.
     private var fadeStartedAt = 0L
     private var fadeTotalMs = 0L
@@ -139,6 +142,7 @@ class WakeAlarmService : Service() {
         // engine's default level before the alarm's own volume had loaded.
         scope.launch {
             val alarm = loadAlarm(id) ?: WakeAlarm(id = id, hour = 0, minute = 0)
+            snoozeMinutes = alarm.snoozeMinutes.coerceIn(1, 60)
             val atWake = WakeRamps.levels(alarm.volume, alarm.ambientVolume, alarm.ambient != null, ringing = true)
             if (generator.isPlaying) {
                 // The ramp ran and is at full ramp level: take the pulse and the
@@ -155,7 +159,15 @@ class WakeAlarmService : Service() {
                 startSound(alarm, emptyList(), fadeMs = NO_RAMP_FADE_MS, ringing = true)
             }
             chime.volume = atWake.chime
-            chime.start()
+            // A bowl that keeps coming back, a little sooner each time, until
+            // it is stopped by hand. One strike was easy to sleep through and
+            // read as "the alarm already finished".
+            chime.start(
+                usage = PlaybackUsage.ALARM,
+                initialIntervalMs = BOWL_FIRST_GAP_MS,
+                minIntervalMs = ChimeEngine.MIN_INTERVAL_MS,
+                accelerate = BOWL_ACCEL
+            )
             if (alarm.vibrate) startVibration()
         }
     }
@@ -188,12 +200,13 @@ class WakeAlarmService : Service() {
     }
 
     private fun snooze() {
-        WakeLog.event(this, "snoozed")
+        WakeLog.event(this, "snoozed for $snoozeMinutes min")
         val id = alarmId
+        val minutes = snoozeMinutes.coerceIn(1, 60)
         stopSound()
         if (id != null) {
             AlarmScheduler.scheduleSnooze(
-                this, id, System.currentTimeMillis() + WakeSchedule.SNOOZE_MINUTES * 60_000L
+                this, id, System.currentTimeMillis() + minutes * 60_000L
             )
         }
         finish()
@@ -364,7 +377,7 @@ class WakeAlarmService : Service() {
             // full-screen permission (Android 14+), Android falls back to a
             // heads-up notification, and the two actions below still work.
             .setFullScreenIntent(wakeScreen(), true)
-            .addAction(action(ACTION_SNOOZE, R.string.wake_action_snooze, WakeSchedule.SNOOZE_MINUTES))
+            .addAction(action(ACTION_SNOOZE, R.string.wake_action_snooze))
             .addAction(action(ACTION_DISMISS, R.string.wake_action_dismiss))
             .setOngoing(true)
             .build()
@@ -440,5 +453,9 @@ class WakeAlarmService : Service() {
         private const val FADE_TICK_MS = 250L
         private const val DUCK_MS = 10_000L
         private const val MAX_WAKE_LOCK_MS = 60 * 60_000L
+
+        /** First gap between bowl strikes, and how fast it tightens. */
+        private const val BOWL_FIRST_GAP_MS = 10_000L
+        private const val BOWL_ACCEL = 0.8f
     }
 }

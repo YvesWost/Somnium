@@ -17,11 +17,19 @@ import java.time.ZonedDateTime
  */
 object WakeSchedule {
 
-    /** Snooze length, decided 23.09.: the classic 9 minutes, no new ramp after it. */
-    const val SNOOZE_MINUTES = 9
+    /**
+     * Snooze length used when an alarm has none of its own. Each alarm carries
+     * its own interval now, so this is only the fallback.
+     */
+    const val DEFAULT_SNOOZE_MINUTES = 9
 
-    /** Unanswered alarms stop this long after the wake time. */
-    const val AUTO_STOP_MINUTES = 15
+    /**
+     * Unanswered alarms stop this long after the wake time. Deliberately
+     * generous: the alarm is meant to be stopped by hand from the notification,
+     * and a timer that cuts it after a few minutes is what made the bell feel
+     * like a single strike followed by silence.
+     */
+    const val AUTO_STOP_MINUTES = 60
 
     /** How far ahead we look for a matching weekday; one week always suffices. */
     private const val DAYS_AHEAD = 7L

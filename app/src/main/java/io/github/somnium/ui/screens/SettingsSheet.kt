@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -230,10 +231,7 @@ fun SettingsSheet(
                         Column(Modifier.fillMaxWidth()) {
                             LicencesSelfCard()
                             Spacer(Modifier.height(12.dp))
-                            AttributionTable(
-                                header = stringResource(R.string.licenses_header),
-                                body = stringResource(R.string.licenses_body)
-                            )
+                            UpstreamLicenceTable(header = stringResource(R.string.licenses_header))
                         }
                     },
                     containerColor = colors.surfaceDark,
@@ -415,42 +413,125 @@ private fun RowScope.AttributionCell(
 @Composable
 private fun LicencesSelfCard() {
     val colors = LocalSomniumColors.current
+    val uri = LocalUriHandler.current
     Surface(
         color = colors.accentPrimary.copy(alpha = 0.12f),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.app_name),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.accentPrimary
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    stringResource(R.string.licenses_self_author),
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceMuted
-                )
-            }
-            Surface(
-                color = colors.accentPrimary.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(999.dp)
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    stringResource(R.string.licenses_self_license),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.accentPrimary
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.app_name),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.accentPrimary
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        stringResource(R.string.licenses_self_author),
+                        fontSize = 12.sp,
+                        color = colors.onSurfaceMuted
+                    )
+                }
+                Surface(
+                    color = colors.accentPrimary.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.licenses_self_license),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accentPrimary
+                    )
+                }
             }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                SOMNIUM_REPO_LABEL,
+                fontSize = 11.sp,
+                color = colors.accentPrimary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { runCatching { uri.openUri(SOMNIUM_REPO_URL) } }
+                    .padding(vertical = 2.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Upstream projects, one per row: name, author, licence, and the row itself
+ * opens the project page. Splitting "Compose, AndroidX, Kotlin" out of one
+ * cell keeps every row a single clickable thing.
+ */
+private data class LicenceEntry(
+    val name: String,
+    val author: String,
+    val licence: String,
+    val url: String
+)
+
+private const val SOMNIUM_REPO_URL = "https://github.com/YvesWost/Somnium"
+private const val SOMNIUM_REPO_LABEL = "github.com/YvesWost/Somnium"
+
+private val UPSTREAM_LICENCES = listOf(
+    LicenceEntry("DeepWave", "mandres747", "GPL-3.0-only", "https://github.com/mandres747/DeepWave"),
+    LicenceEntry("Chroma Doze", "pmarks-net", "GPL-3.0-only", "https://github.com/pmarks-net/chromadoze"),
+    LicenceEntry("Jetpack Compose", "Google", "Apache-2.0", "https://github.com/androidx/androidx"),
+    LicenceEntry("AndroidX", "Google", "Apache-2.0", "https://github.com/androidx/androidx"),
+    LicenceEntry("Kotlin", "JetBrains", "Apache-2.0", "https://github.com/JetBrains/kotlin")
+)
+
+@Composable
+private fun UpstreamLicenceTable(header: String) {
+    val colors = LocalSomniumColors.current
+    val uri = LocalUriHandler.current
+    val head = header.split("|").map { it.trim() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 380.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            AttributionCell(head.getOrElse(0) { "" }, 4f, colors.accentPrimary, FontWeight.SemiBold)
+            AttributionCell(head.getOrElse(1) { "" }, 3f, colors.accentPrimary, FontWeight.SemiBold)
+            AttributionCell(head.getOrElse(2) { "" }, 3f, colors.accentPrimary, FontWeight.SemiBold)
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.accentPrimary.copy(alpha = 0.38f))
+        )
+        UPSTREAM_LICENCES.forEach { entry ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { runCatching { uri.openUri(entry.url) } }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                AttributionCell(entry.name, 4f, colors.onSurface, FontWeight.Medium)
+                AttributionCell(entry.author, 3f, colors.onSurfaceMuted, FontWeight.Normal)
+                AttributionCell(entry.licence, 3f, colors.accentPrimary.copy(alpha = 0.85f), FontWeight.Medium)
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.accentPrimary.copy(alpha = 0.12f))
+            )
         }
     }
 }

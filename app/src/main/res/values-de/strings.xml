@@ -354,7 +354,7 @@
     <string name="wake_notif_title">Guten Morgen</string>
     <string name="wake_notif_text">Klangwecker %1$s</string>
     <string name="wake_action_dismiss">Aus</string>
-    <string name="wake_action_snooze">Schlummern %1$d Min.</string>
+    <string name="wake_action_snooze">Snooze</string>
     <string name="wake_swipe_to_stop">Zum Ausschalten wischen</string>
     <!-- Klangwecker: Sheet und Editor -->
     <string name="wake_open">Klangwecker öffnen</string>
@@ -383,6 +383,8 @@
     <string name="wake_ambient">Ambient-Einblendung</string>
     <string name="wake_ambient_none">Keine</string>
     <string name="wake_vibrate">Vibrieren zur Weckzeit</string>
+    <string name="wake_snooze">Schlummerzeit</string>
+    <string name="wake_snooze_minutes">%1$d Min.</string>
     <string name="wake_once">Einmalig</string>
     <string name="wake_daily">Täglich</string>
     <string name="wake_weekdays">Mo–Fr</string>
@@ -504,5 +506,4 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">Lizenzen</string>
     <string name="licenses_title">Lizenzen</string>
-    <string name="licenses_body">DeepWave, Basis dieses Codes|DeepWave Beitragende|GPL-3.0-only\nChroma Doze, Referenz für Rauschformung|pmarks-net|GPL-3.0-only\nJetpack Compose, AndroidX, Kotlin|Google, JetBrains|Apache-2.0</string>
 </resources>

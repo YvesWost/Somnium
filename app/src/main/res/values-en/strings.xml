@@ -354,7 +354,7 @@
     <string name="wake_notif_title">Good morning</string>
     <string name="wake_notif_text">Sound alarm %1$s</string>
     <string name="wake_action_dismiss">Stop</string>
-    <string name="wake_action_snooze">Snooze %1$d min</string>
+    <string name="wake_action_snooze">Snooze</string>
     <string name="wake_swipe_to_stop">Swipe to stop</string>
     <!-- Sound alarm: sheet and editor -->
     <string name="wake_open">Open sound alarm</string>
@@ -383,6 +383,8 @@
     <string name="wake_ambient">Ambient fade-in</string>
     <string name="wake_ambient_none">None</string>
     <string name="wake_vibrate">Vibrate at wake time</string>
+    <string name="wake_snooze">Snooze delay</string>
+    <string name="wake_snooze_minutes">%1$d min</string>
     <string name="wake_once">Once</string>
     <string name="wake_daily">Every day</string>
     <string name="wake_weekdays">Mon–Fri</string>
@@ -504,5 +506,4 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">Licences</string>
     <string name="licenses_title">Licences</string>
-    <string name="licenses_body">DeepWave, this codebase grew from it|DeepWave contributors|GPL-3.0-only\nChroma Doze, noise shaping reference|pmarks-net|GPL-3.0-only\nJetpack Compose, AndroidX, Kotlin|Google, JetBrains|Apache-2.0</string>
 </resources>

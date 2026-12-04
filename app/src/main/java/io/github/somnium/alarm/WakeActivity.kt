@@ -190,7 +190,7 @@ private fun WakeScreen(wakeAt: Long, onSnooze: () -> Unit, onStop: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = colors.accentPrimary)
                 ) {
                     Text(
-                        stringResource(R.string.wake_action_snooze, WakeSchedule.SNOOZE_MINUTES),
+                        stringResource(R.string.wake_action_snooze),
                         fontSize = 18.sp,
                         color = colors.onAccent
                     )

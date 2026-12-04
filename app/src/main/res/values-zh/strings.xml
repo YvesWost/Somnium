@@ -279,7 +279,7 @@
     <string name="wake_notif_title">早上好</string>
     <string name="wake_notif_text">声音闹钟 %1$s</string>
     <string name="wake_action_dismiss">停止</string>
-    <string name="wake_action_snooze">再睡 %1$d 分钟</string>
+    <string name="wake_action_snooze">再响</string>
     <string name="wake_swipe_to_stop">滑动停止</string>
     <string name="wake_open">打开声音闹钟</string>
     <string name="wake_header">声音闹钟</string>
@@ -307,6 +307,8 @@
     <string name="wake_ambient">环境声渐入</string>
     <string name="wake_ambient_none">无</string>
     <string name="wake_vibrate">到点时振动</string>
+    <string name="wake_snooze">再响时长</string>
+    <string name="wake_snooze_minutes">%1$d 分钟</string>
     <string name="wake_once">仅一次</string>
     <string name="wake_daily">每天</string>
     <string name="wake_weekdays">周一至周五</string>
@@ -426,7 +428,6 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">许可协议</string>
     <string name="licenses_title">许可协议</string>
-    <string name="licenses_body">DeepWave，本代码库的基底|DeepWave 贡献者|GPL-3.0-only\nChroma Doze，噪声整形参考|pmarks-net|GPL-3.0-only\nJetpack Compose、AndroidX、Kotlin|Google、JetBrains|Apache-2.0</string>
 
     <plurals name="phases_info">
         <item quantity="one">%1$d 段 · %2$d 分钟</item>
