@@ -453,4 +453,16 @@
         <item quantity="one">%1$d 步 · %2$d 分钟</item>
         <item quantity="other">%1$d 步 · %2$d 分钟</item>
     </plurals>
+
+    <!-- 阶段编辑器：枚举值一律用这些标签显示，不再直接露出常量名，中文才不会是 BINAURAL。 -->
+    <string name="modulation_static">恒定</string>
+    <string name="modulation_breathing">呼吸</string>
+    <string name="modulation_pulse">脉冲</string>
+    <string name="modulation_dynamic">动态</string>
+    <string name="modulation_sweep">扫频</string>
+    <string name="background_none">无</string>
+    <string name="background_pink">粉噪</string>
+    <string name="background_brown">棕噪</string>
+    <string name="tone_binaural">双耳</string>
+    <string name="tone_isochronic">等时</string>
 </resources>

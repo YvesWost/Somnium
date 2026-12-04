@@ -506,4 +506,17 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">Lizenzen</string>
     <string name="licenses_title">Lizenzen</string>
+
+    <!-- Phase editor: enum values are shown with these labels, never with the
+         raw constant name, so every locale reads them in its own language. -->
+    <string name="modulation_static">Statisch</string>
+    <string name="modulation_breathing">Atmend</string>
+    <string name="modulation_pulse">Puls</string>
+    <string name="modulation_dynamic">Dynamisch</string>
+    <string name="modulation_sweep">Gleitend</string>
+    <string name="background_none">Keine</string>
+    <string name="background_pink">Rosa</string>
+    <string name="background_brown">Braun</string>
+    <string name="tone_binaural">Binaural</string>
+    <string name="tone_isochronic">Isochron</string>
 </resources>

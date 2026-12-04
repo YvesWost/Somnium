@@ -1,5 +1,6 @@
 package io.github.somnium.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -223,7 +224,7 @@ private fun PhaseRow(
                             fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal
                         )
                         Text(
-                            "${phase.modulation.name.lowercase()} · ${phase.durationMinutes} min",
+                            "${stringResource(modulationLabelRes(phase.modulation))} · ${phase.durationMinutes} min",
                             fontSize = 11.sp,
                             color = colors.onSurfaceMuted
                         )
@@ -270,6 +271,25 @@ private fun PhaseInlineEditor(
 ) {
     val colors = LocalSomniumColors.current
 
+    // Labels are built here, not from Enum.name: the raw constant would leak
+    // through untranslated on every locale but English.
+    val modulationOptions = listOf(
+        ModulationType.STATIC to stringResource(R.string.modulation_static),
+        ModulationType.BREATHING to stringResource(R.string.modulation_breathing),
+        ModulationType.PULSE to stringResource(R.string.modulation_pulse),
+        ModulationType.DYNAMIC to stringResource(R.string.modulation_dynamic),
+        ModulationType.SWEEP to stringResource(R.string.modulation_sweep)
+    )
+    val backgroundOptions = listOf(
+        BackgroundNoise.NONE to stringResource(R.string.background_none),
+        BackgroundNoise.PINK to stringResource(R.string.background_pink),
+        BackgroundNoise.BROWN to stringResource(R.string.background_brown)
+    )
+    val toneOptions = listOf(
+        ToneType.BINAURAL to stringResource(R.string.tone_binaural),
+        ToneType.ISOCHRONIC to stringResource(R.string.tone_isochronic)
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -294,23 +314,23 @@ private fun PhaseInlineEditor(
 
         LabeledDropdown(
             label = stringResource(R.string.modulation_label),
-            selected = phase.modulation.name,
-            options = ModulationType.entries.map { it.name },
-            onSelect = { onUpdate(phase.copy(modulation = ModulationType.valueOf(it))) }
+            selected = phase.modulation,
+            options = modulationOptions,
+            onSelect = { onUpdate(phase.copy(modulation = it)) }
         )
 
         LabeledDropdown(
             label = stringResource(R.string.background_label),
-            selected = phase.background.name,
-            options = BackgroundNoise.entries.map { it.name },
-            onSelect = { onUpdate(phase.copy(background = BackgroundNoise.valueOf(it))) }
+            selected = phase.background,
+            options = backgroundOptions,
+            onSelect = { onUpdate(phase.copy(background = it)) }
         )
 
         LabeledDropdown(
             label = stringResource(R.string.tone_type_label),
-            selected = phase.toneType.name,
-            options = ToneType.entries.map { it.name },
-            onSelect = { onUpdate(phase.copy(toneType = ToneType.valueOf(it))) }
+            selected = phase.toneType,
+            options = toneOptions,
+            onSelect = { onUpdate(phase.copy(toneType = it)) }
         )
     }
 }
@@ -349,14 +369,15 @@ private fun LabeledSlider(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LabeledDropdown(
+private fun <T> LabeledDropdown(
     label: String,
-    selected: String,
-    options: List<String>,
-    onSelect: (String) -> Unit
+    selected: T,
+    options: List<Pair<T, String>>,
+    onSelect: (T) -> Unit
 ) {
     val colors = LocalSomniumColors.current
     var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selected }?.second.orEmpty()
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -380,7 +401,7 @@ private fun LabeledDropdown(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        selected.lowercase().replaceFirstChar { it.uppercase() },
+                        selectedLabel,
                         fontSize = 11.sp,
                         color = colors.accentPrimary,
                         fontWeight = FontWeight.SemiBold
@@ -395,17 +416,17 @@ private fun LabeledDropdown(
                 onDismissRequest = { expanded = false },
                 containerColor = colors.surfaceDark
             ) {
-                options.forEach { option ->
+                options.forEach { (value, text) ->
                     DropdownMenuItem(
                         text = {
                             Text(
-                                option.lowercase().replaceFirstChar { it.uppercase() },
+                                text,
                                 fontSize = 12.sp,
-                                color = if (option == selected) colors.accentPrimary else colors.onSurface.copy(0.7f)
+                                color = if (value == selected) colors.accentPrimary else colors.onSurface.copy(0.7f)
                             )
                         },
                         onClick = {
-                            onSelect(option)
+                            onSelect(value)
                             expanded = false
                         }
                     )
@@ -413,6 +434,15 @@ private fun LabeledDropdown(
             }
         }
     }
+}
+
+@StringRes
+private fun modulationLabelRes(type: ModulationType): Int = when (type) {
+    ModulationType.STATIC -> R.string.modulation_static
+    ModulationType.BREATHING -> R.string.modulation_breathing
+    ModulationType.PULSE -> R.string.modulation_pulse
+    ModulationType.DYNAMIC -> R.string.modulation_dynamic
+    ModulationType.SWEEP -> R.string.modulation_sweep
 }
 
 @Composable

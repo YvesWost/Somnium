@@ -329,17 +329,29 @@ class WakeAlarmService : Service() {
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         stopForeground(STOP_FOREGROUND_REMOVE)
-        // stopForeground only takes down the notification this instance posted.
-        // An action can reach a freshly started instance (the previous one was
-        // already torn down), and then the old tile stayed in the shade until
-        // the user swiped it by hand. Cancel by id covers both cases.
-        val nm = getSystemService(NotificationManager::class.java)
+        // stopForeground only takes down the notification this instance posted,
+        // and a cancel issued while the service is still winding its foreground
+        // state down is dropped on some builds: the tile then stayed in the
+        // shade until it was swiped by hand (tablet, 04.12.). Cancel by id
+        // now, and again once the service has certainly left the foreground.
+        cancelTiles()
+        handler.removeCallbacks(cancelTilesShortly)
+        handler.removeCallbacks(cancelTilesLate)
+        handler.postDelayed(cancelTilesShortly, CANCEL_TILE_SHORT_MS)
+        handler.postDelayed(cancelTilesLate, CANCEL_TILE_LATE_MS)
+        stopSelf()
+    }
+
+    private fun cancelTiles() {
+        val nm = applicationContext.getSystemService(NotificationManager::class.java)
         runCatching {
             nm.cancel(NOTIFICATION_ID_ALARM)
             nm.cancel(NOTIFICATION_ID_RAMP)
         }
-        stopSelf()
     }
+
+    private val cancelTilesShortly = Runnable { cancelTiles() }
+    private val cancelTilesLate = Runnable { cancelTiles() }
 
     private suspend fun loadAlarm(id: String): WakeAlarm? =
         withContext(Dispatchers.IO) { WakeAlarmRepository(this@WakeAlarmService).get(id) }
@@ -388,7 +400,11 @@ class WakeAlarmService : Service() {
             .setFullScreenIntent(wakeScreen(), true)
             .addAction(action(ACTION_SNOOZE, R.string.wake_action_snooze))
             .addAction(action(ACTION_DISMISS, R.string.wake_action_dismiss))
-            .setOngoing(true)
+            // Not ongoing: an ongoing tile is pinned by the shade on some
+            // builds and then survives cancel() until it is swiped by hand.
+            // Auto-cancel so opening the alarm screen also clears the tile.
+            .setOngoing(false)
+            .setAutoCancel(true)
             .build()
 
     private fun wakeScreen(): PendingIntent = PendingIntent.getActivity(
@@ -436,9 +452,13 @@ class WakeAlarmService : Service() {
         stopSound()
         _ringing.value = false
         wakeLock?.let { if (it.isHeld) it.release() }
-        // No cancel() here on purpose: the system drops the foreground tile when
-        // the service dies, and a cancel from a dying instance could race a
-        // freshly posted alarm notification for the same id.
+        // Last word on the tile: only one instance of a service exists at a
+        // time, so a cancel from this dying instance cannot hit a newer alarm,
+        // and by now the foreground state is gone, which makes the cancel
+        // reliable on builds that ignore it while the service is still up.
+        handler.removeCallbacks(cancelTilesShortly)
+        handler.removeCallbacks(cancelTilesLate)
+        cancelTiles()
         scope.cancel()
         super.onDestroy()
     }
@@ -464,6 +484,10 @@ class WakeAlarmService : Service() {
         private const val NO_RAMP_FADE_MS = 60_000L
         private const val FADE_TICK_MS = 250L
         private const val DUCK_MS = 10_000L
+
+        /** Re-cancels of the alarm tile after the alarm has been stopped. */
+        private const val CANCEL_TILE_SHORT_MS = 400L
+        private const val CANCEL_TILE_LATE_MS = 2_000L
         private const val MAX_WAKE_LOCK_MS = 60 * 60_000L
 
         /** First gap between bowl strikes, and how fast it tightens. */
