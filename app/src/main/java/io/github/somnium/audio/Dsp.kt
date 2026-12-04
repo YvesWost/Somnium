@@ -175,7 +175,11 @@ class BreathWave(private val sampleRate: Int) {
  * bed, the guide and any test can share one curve.
  */
 fun breathEnvelopeGain(phases: List<Float>, elapsedSec: Double, depth: Float): Float {
-    val total = phases.sum()
+    // Called once per sample: an indexed loop keeps it allocation free. A
+    // Kotlin `sum()` here allocates an iterator 44,100 times a second, and the
+    // resulting GC pauses were audible as a periodic hitch in the bed.
+    var total = 0f
+    for (i in phases.indices) total += phases[i]
     if (total <= 0.01f || depth <= 0.0001f) return 1f
     val d = depth.coerceIn(0f, 1f)
     var offset = elapsedSec % total.toDouble()

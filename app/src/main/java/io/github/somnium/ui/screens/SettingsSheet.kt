@@ -227,10 +227,14 @@ fun SettingsSheet(
                     },
                     title = { Text(stringResource(R.string.licenses_title)) },
                     text = {
-                        AttributionTable(
-                            header = stringResource(R.string.licenses_header),
-                            body = stringResource(R.string.licenses_body)
-                        )
+                        Column(Modifier.fillMaxWidth()) {
+                            LicencesSelfCard()
+                            Spacer(Modifier.height(12.dp))
+                            AttributionTable(
+                                header = stringResource(R.string.licenses_header),
+                                body = stringResource(R.string.licenses_body)
+                            )
+                        }
                     },
                     containerColor = colors.surfaceDark,
                     titleContentColor = colors.accentPrimary,
@@ -401,6 +405,54 @@ private fun RowScope.AttributionCell(
         color = color,
         fontWeight = fontWeight
     )
+}
+
+/**
+ * This app, on its own card above the upstream list: it is the one entry the
+ * reader is actually being asked to read, and burying it as row one of a
+ * third-party table made it look borrowed rather than owned.
+ */
+@Composable
+private fun LicencesSelfCard() {
+    val colors = LocalSomniumColors.current
+    Surface(
+        color = colors.accentPrimary.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.app_name),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.accentPrimary
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    stringResource(R.string.licenses_self_author),
+                    fontSize = 12.sp,
+                    color = colors.onSurfaceMuted
+                )
+            }
+            Surface(
+                color = colors.accentPrimary.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(999.dp)
+            ) {
+                Text(
+                    stringResource(R.string.licenses_self_license),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.accentPrimary
+                )
+            }
+        }
+    }
 }
 
 @Composable

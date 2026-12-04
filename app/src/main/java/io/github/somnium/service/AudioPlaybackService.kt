@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import io.github.somnium.MainActivity
@@ -70,6 +71,36 @@ class AudioPlaybackService : Service() {
 
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
+
+    /**
+     * Held while audio is running and the screen is off.
+     *
+     * A custom AudioTrack renderer has no equivalent of MediaPlayer's internal
+     * wake lock: once the device idles, the CPU can stop scheduling our producer
+     * for a few hundred milliseconds, and every one of those is heard as a
+     * dropout in an otherwise steady bed.
+     */
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Somnium:playback").apply {
+            setReferenceCounted(false)
+            // Capped so a crash cannot pin the CPU indefinitely; released as
+            // soon as playback stops.
+            acquire(12 * 60 * 60 * 1000L)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        val lock = wakeLock ?: return
+        wakeLock = null
+        try {
+            if (lock.isHeld) lock.release()
+        } catch (_: Throwable) {
+        }
+    }
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         when (change) {
@@ -150,23 +181,27 @@ class AudioPlaybackService : Service() {
         initialFade: Float = 1f
     ) {
         ensureForeground(getString(R.string.notif_title), getString(R.string.notif_playing))
+        acquireWakeLock()
         generator.stop()
         mix.start(phases, profile, usage, initialFade)
     }
 
     fun stopMix() {
         mix.stop()
+        releaseWakeLock()
         maybeExitForeground()
     }
 
     fun stopPlayback() {
         generator.stop()
         mix.stop()
+        releaseWakeLock()
         maybeExitForeground()
     }
 
     fun startAmbient() {
         ensureForeground(getString(R.string.notif_title), getString(R.string.notif_ambient))
+        acquireWakeLock()
         mix.ambientMuted = false
         if (!mix.isPlaying) {
             // Ambient-only listening: same bus, no beat, no noise bed.
@@ -178,7 +213,10 @@ class AudioPlaybackService : Service() {
     fun stopAmbient() {
         if (mix.bedOnly) {
             mix.stop()
+            releaseWakeLock()
         } else {
+            // A session is still running on the same bus, so the bed only goes
+            // quiet here and the wake lock stays with the session.
             mix.ambientMuted = true
         }
         maybeExitForeground()
@@ -296,6 +334,7 @@ class AudioPlaybackService : Service() {
                 generator.stop()
                 mix.stop()
                 rhythm.stop()
+                releaseWakeLock()
                 sleepTimerEndAt = 0L
                 maybeExitForeground()
                 onSleepTimerFinished?.invoke()
@@ -363,6 +402,7 @@ class AudioPlaybackService : Service() {
         try { unregisterReceiver(noisyReceiver) } catch (_: Exception) {}
         abandonAudioFocus()
         cancelSleepTimer()
+        releaseWakeLock()
         generator.stop()
         mix.stop()
         rhythm.stop()

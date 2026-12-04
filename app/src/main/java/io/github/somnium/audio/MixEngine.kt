@@ -46,6 +46,13 @@ class MixEngine(private val sampleRate: Int = 44100) {
 
     @Volatile private var profile: SoundProfile = SoundProfile()
 
+    /**
+     * UI callbacks are handed back to the main thread. Writing Compose state
+     * from the render thread forces snapshot bookkeeping onto the very thread
+     * that must not stop generating samples.
+     */
+    private val uiHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
     var onPhaseChanged: ((Int) -> Unit)? = null
     var onProgressUpdate: ((Int, Float, Float) -> Unit)? = null
     var onCompleted: (() -> Unit)? = null
@@ -58,14 +65,15 @@ class MixEngine(private val sampleRate: Int = 44100) {
     private val framesPerBuffer get() = (bufferSize / 16).coerceAtLeast(1024)
 
     /**
-     * Track buffer: 1.5 x one second of stereo 16-bit audio, never below the
-     * device minimum. The old value was exactly one write, which meant the
-     * queue was empty after every write; a single late write became an audible
-     * gap of a few hundred milliseconds.
+     * Track buffer: three seconds worth of stereo 16-bit audio, never below the
+     * device minimum. Long sessions are played with the screen off, and the
+     * only thing standing between a doze hiccup and a hole in the sound is
+     * queued audio: 750 ms of it survives a stall that a quarter-second buffer
+     * turned into an audible gap.
      */
     private val bufferSize = AudioTrack.getMinBufferSize(
         sampleRate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
-    ).coerceAtLeast(sampleRate) * 3 / 2
+    ).coerceAtLeast(sampleRate) * 3
 
     /** Live edits from the UI take effect at the next buffer. */
     fun updateProfile(p: SoundProfile) {
@@ -131,7 +139,10 @@ class MixEngine(private val sampleRate: Int = 44100) {
             )
             .setBufferSizeInBytes(bufferSize)
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            // Long-form noise, not a metronome. The low latency path reserves a
+            // small fast buffer and rejects writes late; none of that is worth
+            // a shorter queue here.
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_NONE)
             .build()
 
         audioTrack = track
@@ -209,6 +220,42 @@ class MixEngine(private val sampleRate: Int = 44100) {
 
     private fun dbToLinear(db: Float): Float = Math.pow(10.0, db / 20.0).toFloat()
 
+    /**
+     * Feeds the whole chunk into the track.
+     *
+     * AudioTrack is allowed to accept less than asked, and a write that returns
+     * short is not a slow device but audio the listener never hears. Dropping
+     * the remainder used to show up as a brief dropout; the loop keeps offering
+     * the rest until it has been taken.
+     */
+    private fun writeAll(track: AudioTrack, buffer: ShortArray, frames: Int): Boolean {
+        val total = frames * 2
+        var offset = 0
+        var emptyRuns = 0
+        while (offset < total && isPlaying) {
+            val written = try {
+                track.write(buffer, offset, total - offset)
+            } catch (_: Throwable) {
+                -1
+            }
+            when {
+                written < 0 -> return false
+                written == 0 -> {
+                    // A paused or momentarily busy track reports zero. Give it
+                    // a few scheduler slots before giving up, otherwise this is
+                    // a spin loop on a dead track.
+                    if (++emptyRuns > 200) return false
+                    Thread.yield()
+                }
+                else -> {
+                    emptyRuns = 0
+                    offset += written
+                }
+            }
+        }
+        return true
+    }
+
     private fun render(
         track: AudioTrack,
         phases: List<Phase>,
@@ -253,7 +300,8 @@ class MixEngine(private val sampleRate: Int = 44100) {
         for (phaseIdx in phases.indices) {
             if (!active()) return
             currentPhaseIndex = phaseIdx
-            onPhaseChanged?.invoke(phaseIdx)
+            val changedPhase = phaseIdx
+            uiHandler.post { onPhaseChanged?.invoke(changedPhase) }
 
             val phase = phases[phaseIdx]
             val nextPhase = phases.getOrNull(phaseIdx + 1)
@@ -288,7 +336,7 @@ class MixEngine(private val sampleRate: Int = 44100) {
                         buffer[i * 2] = (l.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
                         buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
                     }
-                    track.write(buffer, 0, frames * 2)
+                    writeAll(track, buffer, frames)
                     continue
                 }
 
@@ -411,7 +459,7 @@ class MixEngine(private val sampleRate: Int = 44100) {
                     buffer[i * 2 + 1] = (r.coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
                 }
 
-                track.write(buffer, 0, frames * 2)
+                writeAll(track, buffer, frames)
                 sampleCounter += frames
                 phaseSampleCount += frames
 
@@ -419,11 +467,10 @@ class MixEngine(private val sampleRate: Int = 44100) {
                 val totalElapsed = phaseStartSec[phaseIdx] + elapsed
                 if (totalElapsed - lastReportedSec >= 0.2 || phaseSampleCount >= phaseSamples) {
                     lastReportedSec = totalElapsed
-                    onProgressUpdate?.invoke(
-                        phaseIdx,
-                        (elapsed / phaseDurationSec).toFloat().coerceIn(0f, 1f),
-                        (totalElapsed / totalDurationSec).toFloat().coerceIn(0f, 1f)
-                    )
+                    val idxNow = phaseIdx
+                    val phaseProg = (elapsed / phaseDurationSec).toFloat().coerceIn(0f, 1f)
+                    val totalProg = (totalElapsed / totalDurationSec).toFloat().coerceIn(0f, 1f)
+                    uiHandler.post { onProgressUpdate?.invoke(idxNow, phaseProg, totalProg) }
                 }
             }
         }

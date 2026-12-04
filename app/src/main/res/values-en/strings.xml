@@ -41,6 +41,8 @@
     <string name="credits_body">Ambient recordings, rain, stream, wind, waves|Whisper Noise, ilyas mutlu|MIT\nNature and city ambience|Mixkit|Mixkit Free License\nLibrary room tone|el mar, TU Delft Library, Wikimedia Commons|CC BY 3.0\nFan hum and synthetic layers|Somnium, ffmpeg|GPL-3.0-only</string>
     <string name="credits_header">Recording or layer|Source|Licence</string>
     <string name="licenses_header">Project or library|Author or maintainer|Licence</string>
+    <string name="licenses_self_author">YvesWost</string>
+    <string name="licenses_self_license">GPL-3.0-only</string>
     <string name="share_session">Share Session</string>
     <string name="share_session_desc">Share a link to this session</string>
     <string name="export">Export</string>
@@ -502,5 +504,5 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">Licences</string>
     <string name="licenses_title">Licences</string>
-    <string name="licenses_body">Somnium|YvesWost|GPL-3.0-only\nDeepWave, this codebase grew from it|DeepWave contributors|GPL-3.0-only\nChroma Doze, noise shaping reference|pmarks-net|GPL-3.0-only\nJetpack Compose, AndroidX, Kotlin|Google, JetBrains|Apache-2.0</string>
+    <string name="licenses_body">DeepWave, this codebase grew from it|DeepWave contributors|GPL-3.0-only\nChroma Doze, noise shaping reference|pmarks-net|GPL-3.0-only\nJetpack Compose, AndroidX, Kotlin|Google, JetBrains|Apache-2.0</string>
 </resources>

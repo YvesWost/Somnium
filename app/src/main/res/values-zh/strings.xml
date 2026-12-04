@@ -33,6 +33,8 @@
     <string name="credits_body">环境声原录音，含雨、溪流、风、海浪|Whisper Noise，ilyas mutlu|MIT\n自然与城市环境声|Mixkit|Mixkit 免版税许可\n图书馆室内声|el mar，TU Delft 图书馆，Wikimedia Commons|CC BY 3.0\n风扇与合成声音层|Somnium，ffmpeg 合成|GPL-3.0-only</string>
     <string name="credits_header">录音或声音层|来源|许可</string>
     <string name="licenses_header">项目或库|作者或维护者|许可</string>
+    <string name="licenses_self_author">YvesWost</string>
+    <string name="licenses_self_license">GPL-3.0-only</string>
     <string name="share_session">分享会话</string>
     <string name="share_session_desc">分享此会话的链接</string>
     <string name="export">导出</string>
@@ -424,7 +426,7 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">许可协议</string>
     <string name="licenses_title">许可协议</string>
-    <string name="licenses_body">Somnium|YvesWost|GPL-3.0-only\nDeepWave，本代码库的基底|DeepWave 贡献者|GPL-3.0-only\nChroma Doze，噪声整形参考|pmarks-net|GPL-3.0-only\nJetpack Compose、AndroidX、Kotlin|Google、JetBrains|Apache-2.0</string>
+    <string name="licenses_body">DeepWave，本代码库的基底|DeepWave 贡献者|GPL-3.0-only\nChroma Doze，噪声整形参考|pmarks-net|GPL-3.0-only\nJetpack Compose、AndroidX、Kotlin|Google、JetBrains|Apache-2.0</string>
 
     <plurals name="phases_info">
         <item quantity="one">%1$d 段 · %2$d 分钟</item>
