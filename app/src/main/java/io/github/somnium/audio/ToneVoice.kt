@@ -185,7 +185,14 @@ class ToneVoice(private val sampleRate: Int) {
                 peak = maxOf(peak, abs(v))
             }
             if (peak > 0.0) {
-                val scale = (1.0 / peak).toFloat()
+                // Peak-normalised, then trimmed so the four timbres are heard
+                // at the same loudness. A soft odd-harmonic wave has a crest
+                // factor of 1 dB against the sine's 3 dB, so at equal peak it
+                // is 2 dB louder and reads as "the loud one" when switching.
+                // Measured RMS at equal peak: sine 0.707, triangle 0.602,
+                // soft 0.892, bright 0.620; only the soft one is trimmed,
+                // because lifting the others would push their peaks past 1.
+                val scale = (loudnessTrim(timbre) / peak).toFloat()
                 for (i in table.indices) table[i] *= scale
             }
             return WaveTable(table)
@@ -211,6 +218,17 @@ class ToneVoice(private val sampleRate: Int) {
             Timbre.BRIGHT -> (1..10).map { n ->
                 n.toDouble() to (1.0 / n) * exp(-(n - 1.0) / 10.0)
             }
+        }
+
+        /**
+         * Loudness trim applied after peak normalisation, so switching timbre
+         * reads as a change of colour rather than of volume. Only the soft
+         * square is pulled down; the other two sit below the sine in RMS and
+         * lifting them would push their peaks above 1.
+         */
+        private fun loudnessTrim(timbre: Timbre): Double = when (timbre) {
+            Timbre.SOFT -> 0.79
+            else -> 1.0
         }
 
         private class WaveTable(private val samples: FloatArray) {
