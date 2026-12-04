@@ -72,22 +72,26 @@ class PullDownState(
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
             if (source != NestedScrollSource.Drag) return Offset.Zero
 
-            // Scroll deltas run opposite to the finger: down is negative.
-            if (available.y < 0f && atTop()) {
-                offset += -available.y
-                return Offset(0f, available.y)
+            // A finger moving down reaches us as a positive delta, the same
+            // sign the grabber's pointer drag uses. Only when the body is at
+            // its top may the sheet take that delta; otherwise the list scrolls.
+            if (available.y > 0f && atTop()) {
+                val room = (threshold * 2.5f - offset).coerceAtLeast(0f)
+                val take = available.y.coerceAtMost(room)
+                offset += take
+                return Offset(0f, take)
             }
             // Pulling back up first undoes the drag instead of scrolling the list.
-            if (available.y > 0f && offset > 0f) {
-                val take = available.y.coerceAtMost(offset)
+            if (available.y < 0f && offset > 0f) {
+                val take = (-available.y).coerceAtMost(offset)
                 offset -= take
-                return Offset(0f, take)
+                return Offset(0f, -take)
             }
             return Offset.Zero
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            settle(-available.y)
+            settle(available.y)
             return Velocity.Zero
         }
     }

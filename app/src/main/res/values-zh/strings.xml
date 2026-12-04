@@ -417,4 +417,42 @@
     <string name="sound_rainforest">雨林</string>
     <string name="sound_winter_wind">冬风</string>
     <string name="sound_horror">暗黑低鸣</string>
+
+    <!-- Licence button beside the sound credits; the app itself is GPL-3.0
+         and it stands on other people's GPL/MIT work. -->
+    <string name="settings_licenses">许可协议</string>
+    <string name="licenses_title">许可协议</string>
+    <string name="licenses_body">Somnium（本项目）— GPL-3.0-only
+DeepWave — 本代码库沿用的基底应用 — GPL-3.0-only
+Whisper Noise，© 2026 ilyas mutlu — 环境声原录音 — MIT
+Chroma Doze，pmarks-net/chromadoze — 噪声整形参考 — GPL-3.0-only
+Mixkit — 免版税音效许可
+el mar / TU Delft 图书馆，经 Wikimedia Commons — CC BY 3.0
+Jetpack Compose、AndroidX、Kotlin — Apache-2.0
+完整许可文本见 LICENSE 与 assets/ambient/NOTICE.txt</string>
+
+    <plurals name="phases_info">
+        <item quantity="one">%1$d 段 · %2$d 分钟</item>
+        <item quantity="other">%1$d 段 · %2$d 分钟</item>
+    </plurals>
+    <plurals name="breathing_cycles">
+        <item quantity="one">%1$d 次循环</item>
+        <item quantity="other">%1$d 次循环</item>
+    </plurals>
+    <plurals name="stars_desc">
+        <item quantity="one">%1$d 颗星</item>
+        <item quantity="other">%1$d 颗星</item>
+    </plurals>
+    <plurals name="journal_entries">
+        <item quantity="one">%1$d 条记录</item>
+        <item quantity="other">%1$d 条记录</item>
+    </plurals>
+    <plurals name="stats_days_count">
+        <item quantity="one">%1$d 天</item>
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="rhythm_program_total">
+        <item quantity="one">%1$d 步 · %2$d 分钟</item>
+        <item quantity="other">%1$d 步 · %2$d 分钟</item>
+    </plurals>
 </resources>

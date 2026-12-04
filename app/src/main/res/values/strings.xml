@@ -495,4 +495,17 @@
     <string name="sound_rainforest">Rainforest</string>
     <string name="sound_winter_wind">Winter wind</string>
     <string name="sound_horror">Dark drone</string>
+
+    <!-- Licence button beside the sound credits; the app itself is GPL-3.0
+         and it stands on other people's GPL/MIT work. -->
+    <string name="settings_licenses">Licences</string>
+    <string name="licenses_title">Licences</string>
+    <string name="licenses_body">Somnium (this app) — GPL-3.0-only
+DeepWave — the app this codebase grew from — GPL-3.0-only
+Whisper Noise, © 2026 ilyas mutlu — ambient recordings — MIT
+Chroma Doze, pmarks-net/chromadoze — noise shaping reference — GPL-3.0-only
+Mixkit — royalty-free sound effects licence
+el mar / TU Delft Library, via Wikimedia Commons — CC BY 3.0
+Jetpack Compose, AndroidX, Kotlin — Apache-2.0
+Full licence texts: LICENSE and assets/ambient/NOTICE.txt</string>
 </resources>

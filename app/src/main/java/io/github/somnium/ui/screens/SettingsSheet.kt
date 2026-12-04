@@ -175,22 +175,68 @@ fun SettingsSheet(
             // (Mixkit royalty-free, one CC BY 3.0 file) ask for attribution.
             Spacer(Modifier.height(20.dp))
             var showCredits by remember { mutableStateOf(false) }
-            Surface(
-                onClick = { showCredits = true },
-                color = colors.overlay.copy(alpha = 0.05f),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            var showLicences by remember { mutableStateOf(false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    onClick = { showCredits = true },
+                    color = colors.overlay.copy(alpha = 0.05f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(
-                        stringResource(R.string.settings_credits),
-                        fontSize = 13.sp,
-                        color = colors.onSurface
-                    )
+                    Box(
+                        modifier = Modifier.padding(vertical = 13.dp, horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_credits),
+                            fontSize = 13.sp,
+                            color = colors.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
                 }
+                Surface(
+                    onClick = { showLicences = true },
+                    color = colors.overlay.copy(alpha = 0.05f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 13.dp, horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_licenses),
+                            fontSize = 13.sp,
+                            color = colors.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                    }
+                }
+            }
+            if (showLicences) {
+                AlertDialog(
+                    modifier = io.github.somnium.ui.components.dialogAppearModifier(),
+                    onDismissRequest = { showLicences = false },
+                    confirmButton = {
+                        TextButton(onClick = { showLicences = false }) {
+                            Text(stringResource(R.string.close))
+                        }
+                    },
+                    title = { Text(stringResource(R.string.licenses_title)) },
+                    text = {
+                        Text(
+                            stringResource(R.string.licenses_body),
+                            fontSize = 12.sp,
+                            lineHeight = 19.sp
+                        )
+                    },
+                    containerColor = colors.surfaceDark,
+                    titleContentColor = colors.accentPrimary,
+                    textContentColor = colors.onSurface
+                )
             }
             if (showCredits) {
                 AlertDialog(

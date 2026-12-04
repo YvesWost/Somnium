@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Sampled from the corner of the user's Somnium icon artwork. -->
-    <color name="ic_launcher_background">#180F21</color>
+    <!-- Matches the outer band of the repainted artwork so the adaptive
+         foreground fades into it without a visible square edge. -->
+    <color name="ic_launcher_background">#1B152A</color>
 </resources>
