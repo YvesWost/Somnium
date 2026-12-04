@@ -2,6 +2,7 @@ package io.github.somnium.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -107,8 +108,16 @@ fun MixerSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(sound.emoji, fontSize = 18.sp)
-                    Spacer(Modifier.width(8.dp))
+                    // A fixed glyph box: emoji have wildly different advance
+                    // widths, and a wide one used to shove its whole row's slider
+                    // sideways (thunder was the obvious offender).
+                    Box(
+                        modifier = Modifier.width(26.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(sound.emoji, fontSize = 18.sp, maxLines = 1)
+                    }
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         stringResource(sound.labelRes),
                         fontSize = 13.sp,

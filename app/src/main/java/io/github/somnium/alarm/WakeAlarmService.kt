@@ -74,17 +74,26 @@ class WakeAlarmService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_RAMP -> onRamp(intent)
-            ACTION_WAKE -> onWake(intent)
-            ACTION_SNOOZE -> snooze()
-            ACTION_DISMISS -> {
-                val beforeWake = !_ringing.value && System.currentTimeMillis() < wakeAtMillis
-                WakeLog.event(this, if (beforeWake) "dismissed during the ramp" else "dismissed")
-                if (beforeWake) skipThisOccurrence()
-                finish()
+        // A notification action can arrive while the service is being torn
+        // down (A54, 26.09.: stopping from the banner closed the app). Anything
+        // thrown here would kill the process instead of the alarm, so the
+        // dispatch is guarded and a failure simply ends the alarm.
+        try {
+            when (intent?.action) {
+                ACTION_RAMP -> onRamp(intent)
+                ACTION_WAKE -> onWake(intent)
+                ACTION_SNOOZE -> snooze()
+                ACTION_DISMISS -> {
+                    val beforeWake = !_ringing.value && System.currentTimeMillis() < wakeAtMillis
+                    WakeLog.event(this, if (beforeWake) "dismissed during the ramp" else "dismissed")
+                    if (beforeWake) skipThisOccurrence()
+                    finish()
+                }
+                else -> finish()
             }
-            else -> finish()
+        } catch (t: Throwable) {
+            WakeLog.event(this, "start command failed: ${t.javaClass.simpleName}")
+            runCatching { finish() }
         }
         // An alarm that was killed must not replay by itself hours later.
         return START_NOT_STICKY
@@ -202,14 +211,19 @@ class WakeAlarmService : Service() {
         val wakeAt = Instant.ofEpochMilli(wakeAtMillis).atZone(ZoneId.systemDefault())
         val app = applicationContext
         CoroutineScope(Dispatchers.IO).launch {
-            val repo = WakeAlarmRepository(app)
-            val alarm = repo.get(id)
-            if (alarm == null || alarm.isOneOff) {
-                AlarmScheduler.cancel(app, id)
-                alarm?.let { repo.upsert(it.copy(enabled = false)) }
-            } else {
-                AlarmScheduler.schedule(app, alarm, now = WakeSchedule.afterSkipping(wakeAt))
-            }
+            // Nothing here is allowed to reach the default handler: an
+            // uncaught exception on this scope kills the app, and the user only
+            // asked for the alarm to stop.
+            runCatching {
+                val repo = WakeAlarmRepository(app)
+                val alarm = repo.get(id)
+                if (alarm == null || alarm.isOneOff) {
+                    AlarmScheduler.cancel(app, id)
+                    alarm?.let { repo.upsert(it.copy(enabled = false)) }
+                } else {
+                    AlarmScheduler.schedule(app, alarm, now = WakeSchedule.afterSkipping(wakeAt))
+                }
+            }.onFailure { WakeLog.event(app, "skip failed: ${it.javaClass.simpleName}") }
         }
     }
 

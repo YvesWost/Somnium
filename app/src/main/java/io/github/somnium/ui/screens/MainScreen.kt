@@ -143,10 +143,15 @@ fun MainScreen(viewModel: SomniumViewModel) {
             // tools the hint had no room left and wrapped to four lines.
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                     Surface(
                         color = colors.accentPrimary.copy(alpha = 0.1f),
                         shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -156,6 +161,45 @@ fun MainScreen(viewModel: SomniumViewModel) {
                             Icon(Icons.Default.Headphones, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
                             Text(stringResource(R.string.headphones_recommended), fontSize = 12.sp, color = colors.accentPrimary)
                         }
+                    }
+
+                    // The alarm sits beside the headphone hint: it is the one
+                    // tool that carries a time readout, and on the tool row its
+                    // extra width squeezed the six icon buttons.
+                    if (wakeVm.available) {
+                        val wakeAlarms by wakeVm.alarms.collectAsState()
+                        val nextWake = wakeVm.nextWake(wakeAlarms)
+                        Surface(
+                            onClick = { wakeVm.showSheet = true },
+                            color = colors.accentPrimary.copy(alpha = 0.1f),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Alarm,
+                                    stringResource(R.string.wake_open),
+                                    tint = if (nextWake != null) colors.accentPrimary
+                                    else colors.accentPrimary.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                if (nextWake != null) {
+                                    Text(
+                                        android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                                            .format(java.util.Date(nextWake.toInstant().toEpochMilli())),
+                                        fontSize = 13.sp,
+                                        color = colors.accentPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
                     }
 
                     Row(
@@ -236,45 +280,6 @@ fun MainScreen(viewModel: SomniumViewModel) {
                                 tint = colors.accentPrimary.copy(alpha = 0.7f),
                                 modifier = Modifier.size(20.dp)
                             )
-                        }
-                    }
-
-                    if (wakeVm.available) {
-                        val wakeAlarms by wakeVm.alarms.collectAsState()
-                        val nextWake = wakeVm.nextWake(wakeAlarms)
-                        Surface(
-                            onClick = { wakeVm.showSheet = true },
-                            color = colors.accentPrimary.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(18.dp),
-                            // Wider than its neighbours while it shows a time, with less
-                            // side padding: at 115 % font size "07:00" was cut to "07:0"
-                            // on a 360 dp phone (Galaxy A54, 24.09.).
-                            modifier = Modifier.weight(if (nextWake != null) 2.5f else 1f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = if (nextWake != null) 8.dp else 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Alarm,
-                                    stringResource(R.string.wake_open),
-                                    tint = if (nextWake != null) colors.accentPrimary
-                                    else colors.accentPrimary.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                if (nextWake != null) {
-                                    Text(
-                                        android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-                                            .format(java.util.Date(nextWake.toInstant().toEpochMilli())),
-                                        fontSize = 12.sp,
-                                        color = colors.accentPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
                         }
                     }
 

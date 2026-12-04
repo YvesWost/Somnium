@@ -112,8 +112,30 @@ class WakeActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Snooze and stop are service commands, but the screen must close even if
+     * the command cannot be delivered: the alarm sound lives in the service,
+     * and a delivery failure used to take the whole process down with it.
+     */
     private fun send(action: String) {
-        startService(Intent(this, WakeAlarmService::class.java).setAction(action))
+        val intent = Intent(this, WakeAlarmService::class.java).setAction(action)
+        try {
+            startService(intent)
+        } catch (_: Throwable) {
+            // Android 12+ may refuse a plain start when the caller looks
+            // background. The service is already running by then, so a
+            // foreground start is the legal way to reach it.
+            try {
+                startForegroundService(intent)
+            } catch (_: Throwable) {
+                // Last resort: at least silence the alarm so the user is not
+                // left with a ringing phone behind a closed screen.
+                try {
+                    stopService(Intent(this, WakeAlarmService::class.java))
+                } catch (_: Throwable) {
+                }
+            }
+        }
         finishAndRemoveTask()
     }
 

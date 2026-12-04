@@ -422,14 +422,7 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">许可协议</string>
     <string name="licenses_title">许可协议</string>
-    <string name="licenses_body">Somnium（本项目）— GPL-3.0-only
-DeepWave — 本代码库沿用的基底应用 — GPL-3.0-only
-Whisper Noise，© 2026 ilyas mutlu — 环境声原录音 — MIT
-Chroma Doze，pmarks-net/chromadoze — 噪声整形参考 — GPL-3.0-only
-Mixkit — 免版税音效许可
-el mar / TU Delft 图书馆，经 Wikimedia Commons — CC BY 3.0
-Jetpack Compose、AndroidX、Kotlin — Apache-2.0
-完整许可文本见 LICENSE 与 assets/ambient/NOTICE.txt</string>
+    <string name="licenses_body">Somnium（本项目）— GPL-3.0-only\nDeepWave — 本代码库沿用的基底应用 — GPL-3.0-only\nWhisper Noise，© 2026 ilyas mutlu — 环境声原录音 — MIT\nChroma Doze，pmarks-net/chromadoze — 噪声整形参考 — GPL-3.0-only\nMixkit — 免版税音效许可\nel mar / TU Delft 图书馆，经 Wikimedia Commons — CC BY 3.0\nJetpack Compose、AndroidX、Kotlin — Apache-2.0\n完整许可文本见 LICENSE 与 assets/ambient/NOTICE.txt</string>
 
     <plurals name="phases_info">
         <item quantity="one">%1$d 段 · %2$d 分钟</item>

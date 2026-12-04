@@ -500,12 +500,5 @@
          and it stands on other people's GPL/MIT work. -->
     <string name="settings_licenses">Lizenzen</string>
     <string name="licenses_title">Lizenzen</string>
-    <string name="licenses_body">Somnium (diese App) — GPL-3.0-only
-DeepWave — Basis-App dieses Codes — GPL-3.0-only
-Whisper Noise, © 2026 ilyas mutlu — Umgebungsaufnahmen — MIT
-Chroma Doze, pmarks-net/chromadoze — Referenz für Rauschformung — GPL-3.0-only
-Mixkit — royalty-free Soundeffekt-Lizenz
-el mar / TU Delft Bibliothek, via Wikimedia Commons — CC BY 3.0
-Jetpack Compose, AndroidX, Kotlin — Apache-2.0
-Vollständige Lizenztexte: LICENSE und assets/ambient/NOTICE.txt</string>
+    <string name="licenses_body">Somnium (diese App) — GPL-3.0-only\nDeepWave — Basis-App dieses Codes — GPL-3.0-only\nWhisper Noise, © 2026 ilyas mutlu — Umgebungsaufnahmen — MIT\nChroma Doze, pmarks-net/chromadoze — Referenz für Rauschformung — GPL-3.0-only\nMixkit — royalty-free Soundeffekt-Lizenz\nel mar / TU Delft Bibliothek, via Wikimedia Commons — CC BY 3.0\nJetpack Compose, AndroidX, Kotlin — Apache-2.0\nVollständige Lizenztexte: LICENSE und assets/ambient/NOTICE.txt</string>
 </resources>

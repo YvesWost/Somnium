@@ -22,14 +22,14 @@ enum class AmbientSound(@StringRes val labelRes: Int, val emoji: String, val ass
     BIRDS(R.string.sound_birds, "🐦", "ambient/birds.mp3"),
     CRICKETS(R.string.sound_crickets, "🦗", "ambient/crickets.mp3"),
     FAN(R.string.sound_fan, "🌀", "ambient/fan.mp3"),
-    THUNDER(R.string.sound_thunder, "⛈", "ambient/thunder.mp3"),
-    STORM(R.string.sound_storm, "🌩", "ambient/storm.mp3"),
+    THUNDER(R.string.sound_thunder, "⚡", "ambient/thunder.mp3"),
+    STORM(R.string.sound_storm, "🌩️", "ambient/storm.mp3"),
     TRAIN(R.string.sound_train, "🚆", "ambient/train.mp3"),
     TRAFFIC(R.string.sound_traffic, "🚗", "ambient/traffic.mp3"),
     CAFE(R.string.sound_cafe, "☕", "ambient/cafe.mp3"),
     LIBRARY(R.string.sound_library, "📚", "ambient/library.mp3"),
     COUNTRYSIDE(R.string.sound_countryside, "🌾", "ambient/countryside.mp3"),
     RAINFOREST(R.string.sound_rainforest, "🌴", "ambient/rainforest.mp3"),
-    WINTER_WIND(R.string.sound_winter_wind, "❄", "ambient/winter_wind.mp3"),
+    WINTER_WIND(R.string.sound_winter_wind, "❄️", "ambient/winter_wind.mp3"),
     HORROR(R.string.sound_horror, "🌑", "ambient/horror.mp3")
 }
