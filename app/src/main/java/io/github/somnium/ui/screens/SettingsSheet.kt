@@ -466,13 +466,14 @@ private fun LicencesSelfCard() {
 }
 
 /**
- * Upstream projects, one per row: name, author, licence, and the row itself
- * opens the project page. Splitting "Compose, AndroidX, Kotlin" out of one
- * cell keeps every row a single clickable thing.
+ * Upstream projects, one per row: author, project, licence, and the row itself
+ * opens the project page. Author leads because the list is short and the reader
+ * is usually asking "whose work is this?"; splitting "Compose, AndroidX,
+ * Kotlin" out of one cell keeps every row a single clickable thing.
  */
 private data class LicenceEntry(
-    val name: String,
     val author: String,
+    val name: String,
     val licence: String,
     val url: String
 )
@@ -481,11 +482,11 @@ private const val SOMNIUM_REPO_URL = "https://github.com/YvesWost/Somnium"
 private const val SOMNIUM_REPO_LABEL = "github.com/YvesWost/Somnium"
 
 private val UPSTREAM_LICENCES = listOf(
-    LicenceEntry("DeepWave", "mandres747", "GPL-3.0-only", "https://github.com/mandres747/DeepWave"),
-    LicenceEntry("Chroma Doze", "pmarks-net", "GPL-3.0-only", "https://github.com/pmarks-net/chromadoze"),
-    LicenceEntry("Jetpack Compose", "Google", "Apache-2.0", "https://github.com/androidx/androidx"),
-    LicenceEntry("AndroidX", "Google", "Apache-2.0", "https://github.com/androidx/androidx"),
-    LicenceEntry("Kotlin", "JetBrains", "Apache-2.0", "https://github.com/JetBrains/kotlin")
+    LicenceEntry("mandres747", "DeepWave", "GPL-3.0-only", "https://github.com/mandres747/DeepWave"),
+    LicenceEntry("pmarks-net", "Chroma Doze", "GPL-3.0-only", "https://github.com/pmarks-net/chromadoze"),
+    LicenceEntry("Google", "Jetpack Compose", "Apache-2.0", "https://github.com/androidx/androidx"),
+    LicenceEntry("Google", "AndroidX", "Apache-2.0", "https://github.com/androidx/androidx"),
+    LicenceEntry("JetBrains", "Kotlin", "Apache-2.0", "https://github.com/JetBrains/kotlin")
 )
 
 @Composable
@@ -504,8 +505,8 @@ private fun UpstreamLicenceTable(header: String) {
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.Bottom
         ) {
-            AttributionCell(head.getOrElse(0) { "" }, 4f, colors.accentPrimary, FontWeight.SemiBold)
-            AttributionCell(head.getOrElse(1) { "" }, 3f, colors.accentPrimary, FontWeight.SemiBold)
+            AttributionCell(head.getOrElse(0) { "" }, 3f, colors.accentPrimary, FontWeight.SemiBold)
+            AttributionCell(head.getOrElse(1) { "" }, 4f, colors.accentPrimary, FontWeight.SemiBold)
             AttributionCell(head.getOrElse(2) { "" }, 3f, colors.accentPrimary, FontWeight.SemiBold)
         }
         Box(
@@ -522,8 +523,8 @@ private fun UpstreamLicenceTable(header: String) {
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                AttributionCell(entry.name, 4f, colors.onSurface, FontWeight.Medium)
                 AttributionCell(entry.author, 3f, colors.onSurfaceMuted, FontWeight.Normal)
+                AttributionCell(entry.name, 4f, colors.onSurface, FontWeight.Medium)
                 AttributionCell(entry.licence, 3f, colors.accentPrimary.copy(alpha = 0.85f), FontWeight.Medium)
             }
             Box(

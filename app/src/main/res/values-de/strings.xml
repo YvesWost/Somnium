@@ -40,7 +40,7 @@
     <string name="credits_title">Credits der Umgebungsgeräusche</string>
     <string name="credits_body">Umgebungsaufnahmen, Regen, Bach, Wind, Wellen|Whisper Noise, ilyas mutlu|MIT\nNatur und Stadtambiente|Mixkit|Mixkit Free License\nBibliotheksraum|el mar, TU Delft Bibliothek, Wikimedia Commons|CC BY 3.0\nVentilator und synthetische Schichten|Somnium, ffmpeg|GPL-3.0-only</string>
     <string name="credits_header">Aufnahme oder Klangschicht|Quelle|Lizenz</string>
-    <string name="licenses_header">Projekt oder Bibliothek|Autor oder Maintainer|Lizenz</string>
+    <string name="licenses_header">Autor|Projekt|Lizenz</string>
     <string name="licenses_self_author">YvesWost</string>
     <string name="licenses_self_license">GPL-3.0-only</string>
     <string name="share_session">Session teilen</string>

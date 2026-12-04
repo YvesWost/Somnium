@@ -32,7 +32,7 @@
     <string name="credits_title">环境声素材署名</string>
     <string name="credits_body">环境声原录音，含雨、溪流、风、海浪|Whisper Noise，ilyas mutlu|MIT\n自然与城市环境声|Mixkit|Mixkit 免版税许可\n图书馆室内声|el mar，TU Delft 图书馆，Wikimedia Commons|CC BY 3.0\n风扇与合成声音层|Somnium，ffmpeg 合成|GPL-3.0-only</string>
     <string name="credits_header">录音或声音层|来源|许可</string>
-    <string name="licenses_header">项目或库|作者或维护者|许可</string>
+    <string name="licenses_header">作者|项目|许可</string>
     <string name="licenses_self_author">YvesWost</string>
     <string name="licenses_self_license">GPL-3.0-only</string>
     <string name="share_session">分享会话</string>

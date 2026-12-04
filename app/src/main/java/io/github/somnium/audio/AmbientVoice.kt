@@ -24,6 +24,15 @@ class AmbientVoice(private val sampleRate: Int = 44100) {
     private val ramps = FloatArray(AmbientSound.entries.size)
 
     /**
+     * Linear gain from each layer's measured LUFS calibration, computed once:
+     * 10^(dB/20). Applied before the slider, so "the same slider position" now
+     * means "roughly the same loudness" across every recording.
+     */
+    private val trims = FloatArray(AmbientSound.entries.size) {
+        Math.pow(10.0, AmbientSound.entries[it].levelDb / 20.0).toFloat()
+    }
+
+    /**
      * Kept for API compatibility with the Focus preset. Recordings carry their
      * own transients (thunder cracks, bird calls) inside the PCM; gating them
      * per sample is not possible without re-synthesising, which is exactly
@@ -72,7 +81,7 @@ class AmbientVoice(private val sampleRate: Int = 44100) {
             if (xf <= 0) continue
 
             if (ramps[idx] < 1f) ramps[idx] = min(1f, ramps[idx] + rampStep)
-            val gain = v * ramps[idx] / 32768f
+            val gain = v * ramps[idx] * trims[idx] / 32768f
 
             val iL = positions[idx].toInt()
             l += readLooped(data, iL, len, xf) * gain

@@ -40,7 +40,7 @@
     <string name="credits_title">Ambient sound credits</string>
     <string name="credits_body">Ambient recordings, rain, stream, wind, waves|Whisper Noise, ilyas mutlu|MIT\nNature and city ambience|Mixkit|Mixkit Free License\nLibrary room tone|el mar, TU Delft Library, Wikimedia Commons|CC BY 3.0\nFan hum and synthetic layers|Somnium, ffmpeg|GPL-3.0-only</string>
     <string name="credits_header">Recording or layer|Source|Licence</string>
-    <string name="licenses_header">Project or library|Author or maintainer|Licence</string>
+    <string name="licenses_header">Author|Project|Licence</string>
     <string name="licenses_self_author">YvesWost</string>
     <string name="licenses_self_license">GPL-3.0-only</string>
     <string name="share_session">Share Session</string>

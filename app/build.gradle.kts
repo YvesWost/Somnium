@@ -7,6 +7,11 @@ plugins {
 
 import java.util.Properties
 
+// One source of truth for the version: the repository-root VERSION file, so the
+// app, the tag and the release notes cannot drift apart.
+val projectVersion = rootProject.file("VERSION").readText().trim()
+val versionParts = projectVersion.split(".").map { it.toIntOrNull() ?: 0 }
+
 android {
     namespace = "io.github.somnium"
     compileSdk = 36
@@ -15,8 +20,10 @@ android {
         applicationId = "io.github.somnium"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = versionParts.getOrElse(0) { 0 } * 10_000 +
+            versionParts.getOrElse(1) { 0 } * 100 +
+            versionParts.getOrElse(2) { 0 }
+        versionName = projectVersion
     }
 
     // Release signing uses the shared keystore. Credentials live in
