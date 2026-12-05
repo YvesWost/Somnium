@@ -799,9 +799,12 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
     }
 
     override fun onCleared() {
-        stop()
-        service?.cancelSleepTimer()
-        service?.stopAmbient()
+        // Reaching here means the screen is gone for good (back out or swiped
+        // from recents); background playback keeps this ViewModel alive, so it
+        // is never called for "the user pressed home". Stop everything for
+        // real, and do not bring the ambient bed back the way stop() does.
+        service?.shutdown()
+        service = null
         super.onCleared()
     }
 

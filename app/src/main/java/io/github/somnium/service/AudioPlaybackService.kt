@@ -346,7 +346,13 @@ class AudioPlaybackService : Service() {
 
     private fun ensureForeground(title: String, text: String) {
         requestAudioFocus()
-        startForegroundService(Intent(this, AudioPlaybackService::class.java))
+        // Started as well as bound, so a configuration change cannot tear the
+        // session down, but with an explicit action: the service is
+        // non-sticky, and a start without this action means the system brought
+        // it back on its own (see onStartCommand).
+        startForegroundService(
+            Intent(this, AudioPlaybackService::class.java).setAction(ACTION_KEEP_ALIVE)
+        )
         val notification = buildNotification(title, text)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -397,6 +403,57 @@ class AudioPlaybackService : Service() {
             .build()
     }
 
+    // --- Lifecycle: stopping for good ---
+
+    /**
+     * Full stop with no way back: engines, timers, cues, wake lock, audio
+     * focus, the foreground notification and the service itself.
+     *
+     * Unlike stop(), this never brings the ambient bed back. That restart is
+     * right when the user stops a session inside the app and left the room
+     * playing, and wrong when the UI is gone.
+     */
+    fun shutdown() {
+        handler.removeCallbacks(rhythmProgramTick)
+        cancelSleepTimer()
+        rhythmProgram = emptyList()
+        generator.stop()
+        mix.stop()
+        rhythm.stop()
+        releaseWakeLock()
+        abandonAudioFocus()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        // stopForeground only takes the tile down while the service is still
+        // alive; cancelling by id also covers the case where it is already
+        // being torn down.
+        runCatching {
+            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        }
+        stopSelf()
+    }
+
+    /**
+     * Swiping the app out of recents means "stop", so stop here instead of
+     * leaving a foreground service and a "playing" tile behind with no UI and
+     * no sound.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        shutdown()
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A start without the keep-alive action is the system recreating the
+        // service after the process was killed (null intent), or some other
+        // caller asking for nothing in particular. There is no session to
+        // resume, so end immediately rather than sitting there silent.
+        if (intent?.action != ACTION_KEEP_ALIVE) {
+            shutdown()
+        }
+        // Never sticky: a killed player must not come back by itself.
+        return START_NOT_STICKY
+    }
+
     override fun onDestroy() {
         handler.removeCallbacks(rhythmProgramTick)
         try { unregisterReceiver(noisyReceiver) } catch (_: Exception) {}
@@ -414,5 +471,12 @@ class AudioPlaybackService : Service() {
         const val CHANNEL_ID = "binaural_playback"
         const val NOTIFICATION_ID = 1
         const val FADE_DURATION_MS = 15_000L
+
+        /**
+         * The only start action the service accepts. Anything else (above all
+         * a null intent from a system restart) is treated as "nothing to play,
+         * stop".
+         */
+        private const val ACTION_KEEP_ALIVE = "io.github.somnium.action.PLAYBACK_ALIVE"
     }
 }
