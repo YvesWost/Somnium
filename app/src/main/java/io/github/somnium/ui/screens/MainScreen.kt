@@ -1390,8 +1390,8 @@ private fun PageHeader(titleRes: Int) {
 private fun ActionRow(
     titleRes: Int,
     descRes: Int,
-    onClick: () -> Unit,
-    locked: Boolean = false
+    locked: Boolean = false,
+    onClick: () -> Unit
 ) {
     val colors = LocalSomniumColors.current
     Row(
