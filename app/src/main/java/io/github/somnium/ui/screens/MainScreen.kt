@@ -958,7 +958,7 @@ private fun HomeTopBar(wakeVm: WakeAlarmViewModel) {
         Text(
             stringResource(R.string.app_name).uppercase(),
             fontSize = 11.sp,
-            letterSpacing = 3.4.sp,
+            letterSpacing = 2.2.sp,
             color = colors.onSurface.copy(alpha = 0.74f)
         )
         Spacer(Modifier.weight(1f))
@@ -1022,7 +1022,7 @@ private fun PlayHeart(viewModel: SomniumViewModel) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.size(26.dp)) {
+        Canvas(modifier = Modifier.size(24.dp)) {
             if (running) {
                 val bar = size.width * 0.21f
                 val gap = size.width * 0.24f
@@ -1043,9 +1043,9 @@ private fun PlayHeart(viewModel: SomniumViewModel) {
                 )
             } else {
                 val triangle = Path()
-                triangle.moveTo(size.width * 0.12f, size.height * 0.05f)
-                triangle.lineTo(size.width * 0.96f, size.height * 0.5f)
-                triangle.lineTo(size.width * 0.12f, size.height * 0.95f)
+                triangle.moveTo(size.width * 0.14f, size.height * 0.08f)
+                triangle.lineTo(size.width * 0.94f, size.height * 0.5f)
+                triangle.lineTo(size.width * 0.14f, size.height * 0.92f)
                 triangle.close()
                 drawPath(triangle, Color.White)
             }
@@ -1085,7 +1085,7 @@ private fun NowLine(viewModel: SomniumViewModel, generator: ToneEngine) {
             primary,
             fontSize = 13.sp,
             letterSpacing = 0.6.sp,
-            color = colors.onSurface.copy(alpha = 0.84f),
+            color = colors.onSurface.copy(alpha = if (viewModel.isPlaying) 0.84f else 0.62f),
             maxLines = 1
         )
         Spacer(Modifier.height(7.dp))

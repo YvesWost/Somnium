@@ -74,21 +74,21 @@ fun CrescentMoon(
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val s = min(w / 1000f, h / 640f)
-        // 46 units of the artwork is the offset between the drawn moon's
-        // centre and the canvas centre; folding it in keeps the play control
-        // visually centred on screen.
-        val ox = (w - 1000f * s) / 2f + 46f * s
-        val oy = (h - 640f * s) / 2f - 180f * s
-        val pivot = Offset(454f * s + ox, 320f * s + oy)
+        // Fit the artwork with a margin of a few percent so the wave never
+        // touches the screen edge, then pin the arcs' common centre to the
+        // canvas centre, which is where the caller stacks the play control.
+        val s = min(w / 1060f, h / 660f)
+        val ox = w / 2f - ARC_CENTER_X * s
+        val oy = h / 2f - ARC_CENTER_Y * s
+        val pivot = Offset(w / 2f, h / 2f)
 
         if (isPlaying) {
-            val glowRadius = 300f * s
+            val glowRadius = 220f * s
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.20f),
-                        accent.copy(alpha = 0.06f),
+                        accent.copy(alpha = 0.18f),
+                        accent.copy(alpha = 0.05f),
                         Color.Transparent
                     ),
                     center = pivot,
@@ -141,8 +141,12 @@ fun CrescentMoon(
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 
-/** Ratio the caller should give the canvas: 1000 wide by 640 high. */
-const val CRESCENT_ASPECT = 1000f / 640f
+/** Ratio the caller should give the canvas: 1060 wide by 660 high. */
+const val CRESCENT_ASPECT = 1060f / 660f
+
+// Common centre of the three concentric arcs in the original 1000 x 1000 art.
+private const val ARC_CENTER_X = 490f
+private const val ARC_CENTER_Y = 500f
 
 // --- Original artwork, kept verbatim so the mark stays identical to the logo.
 
