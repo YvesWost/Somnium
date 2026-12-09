@@ -69,7 +69,7 @@ fun CrescentMoon(
             last = now
         }
     }
-    val breath = if (isPlaying) 1f + 0.03f * sin(breathPhase * 2f * PI.toFloat()) else 1f
+    val breath = if (isPlaying) 1f + 0.055f * sin(breathPhase * 2f * PI.toFloat()) else 1f
 
     Canvas(modifier) {
         val w = size.width
@@ -82,16 +82,22 @@ fun CrescentMoon(
         val oy = h / 2f - ARC_CENTER_Y * s
         val pivot = Offset(w / 2f, h / 2f)
 
-        if (isPlaying) {
-            // Two shells so the lamp reads on an almost black ground: a wide
-            // wash for the room, a tighter one for the heart of the moon.
-            val dim = if (isPaused) 0.5f else 1f
-            val glowRadius = 270f * s
+        // The lamp stays on at a low ember when idle, so the accent colour is
+        // visible before the first tap; running lifts it, pausing halves it.
+        // Its radius follows `breath` so the light swells and settles with the
+        // arcs rather than sitting behind them as a fixed disc.
+        val dim = when {
+            !isPlaying -> 0.35f
+            isPaused -> 0.5f
+            else -> 1f
+        }
+        run {
+            val glowRadius = 270f * s * breath
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.30f * dim),
-                        accent.copy(alpha = 0.09f * dim),
+                        accent.copy(alpha = 0.34f * dim),
+                        accent.copy(alpha = 0.10f * dim),
                         Color.Transparent
                     ),
                     center = pivot,
@@ -100,11 +106,11 @@ fun CrescentMoon(
                 radius = glowRadius,
                 center = pivot
             )
-            val coreRadius = 120f * s
+            val coreRadius = 120f * s * breath
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.26f * dim),
+                        accent.copy(alpha = 0.28f * dim),
                         Color.Transparent
                     ),
                     center = pivot,

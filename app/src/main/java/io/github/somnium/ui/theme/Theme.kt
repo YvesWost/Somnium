@@ -6,12 +6,12 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -60,8 +60,12 @@ private fun buildColors(
     dark: Boolean
 ): SomniumColors {
     val s = if (dark) Surfaces.dark(mood) else Surfaces.light(mood)
-    val lamp = if (dark) palette.lamp else palette.lampLight
-    val ember = if (dark) palette.ember else palette.emberLight
+    // Both modes are dark rooms now: light only lifts the ground and brightens
+    // the text. So the accent is always the bright lamp, never the darkened
+    // light-theme variant, and anything sitting on the accent uses the room
+    // colour for contrast.
+    val lamp = palette.lamp
+    val ember = palette.ember
     return SomniumColors(
         primaryDark = s.surface,
         primaryMid = s.card,
@@ -71,11 +75,9 @@ private fun buildColors(
         surfaceVariant = s.card,
         onSurface = s.text,
         onSurfaceMuted = s.textMuted,
-        // On a light theme the accent is dark enough to carry white text;
-        // on dark it is a bright lamp, so the room colour reads on top of it.
-        onAccent = if (dark) s.bg else Color.White,
+        onAccent = s.bg,
         overlay = s.text,
-        warning = if (dark) Color(0xFFF2B35B) else Color(0xFF9A5B00),
+        warning = Color(0xFFF2B35B),
         isDark = dark,
         accentEmber = ember,
         card = s.card,
@@ -103,35 +105,19 @@ private val SomniumTypography = BaseTypography.copy(
 val PrimaryDark = DefaultColors.primaryDark
 val SurfaceDark = DefaultColors.surfaceDark
 
-private fun schemeFor(c: SomniumColors) = if (c.isDark) {
-    darkColorScheme(
-        primary = c.accentPrimary,
-        secondary = c.accentEmber,
-        tertiary = c.primaryMid,
-        background = c.surfaceDark,
-        surface = c.primaryDark,
-        surfaceVariant = c.surfaceVariant,
-        onPrimary = c.onAccent,
-        onSecondary = c.onAccent,
-        onBackground = c.onSurface,
-        onSurface = c.onSurface,
-        onSurfaceVariant = c.onSurfaceMuted
-    )
-} else {
-    lightColorScheme(
-        primary = c.accentPrimary,
-        secondary = c.accentEmber,
-        tertiary = c.primaryMid,
-        background = c.surfaceDark,
-        surface = c.primaryDark,
-        surfaceVariant = c.surfaceVariant,
-        onPrimary = c.onAccent,
-        onSecondary = c.onAccent,
-        onBackground = c.onSurface,
-        onSurface = c.onSurface,
-        onSurfaceVariant = c.onSurfaceMuted
-    )
-}
+private fun schemeFor(c: SomniumColors) = darkColorScheme(
+    primary = c.accentPrimary,
+    secondary = c.accentEmber,
+    tertiary = c.primaryMid,
+    background = c.surfaceDark,
+    surface = c.primaryDark,
+    surfaceVariant = c.surfaceVariant,
+    onPrimary = c.onAccent,
+    onSecondary = c.onAccent,
+    onBackground = c.onSurface,
+    onSurface = c.onSurface,
+    onSurfaceVariant = c.onSurfaceMuted
+)
 
 @Composable
 fun BinauralBeatsTheme(
@@ -152,10 +138,13 @@ fun BinauralBeatsTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
+            // Light mode still draws a dark room, so the bars must keep their
+            // light icons; decide by the actual ground, not by the theme flag.
+            val paleGround = colors.surfaceDark.luminance() > 0.5f
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !isDark
+                isAppearanceLightStatusBars = paleGround
                 isAppearanceLightNavigationBars =
-                    !isDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    paleGround && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             }
         }
     }

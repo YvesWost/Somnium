@@ -155,52 +155,55 @@ object Surfaces {
         textFaint = Color(0xFF9B849E)
     )
 
+    // The "light" sets are not pale rooms. The app is a bedroom, so light mode
+    // lifts the same dark ground a notch and pushes the text closer to white
+    // instead of flipping to black-on-white.
     val nightLight = SurfaceSet(
-        bg = Color(0xFFF6F7FA),
-        surface = Color(0xFFFFFFFF),
-        card = Color(0xFFFFFFFF),
-        raised = Color(0xFFEDF0F5),
-        line = Color(0x14000000),
-        track = Color(0xFFDDE2EA),
-        text = Color(0xFF151922),
-        textMuted = Color(0xFF5A6376),
-        textFaint = Color(0xFF8B94A7)
+        bg = Color(0xFF16191F),
+        surface = Color(0xFF1C2028),
+        card = Color(0xFF21252E),
+        raised = Color(0xFF282D37),
+        line = Color(0x1FFFFFFF),
+        track = Color(0xFF2E3441),
+        text = Color(0xFFFDFEFF),
+        textMuted = Color(0xFFC7CEDA),
+        textFaint = Color(0xFF99A2B3)
     )
 
     val charcoalLight = SurfaceSet(
-        bg = Color(0xFFFAF7F3),
-        surface = Color(0xFFFFFFFF),
-        card = Color(0xFFFFFFFF),
-        raised = Color(0xFFF1EBE4),
-        line = Color(0x14000000),
-        track = Color(0xFFE4DCD3),
-        text = Color(0xFF211D19),
-        textMuted = Color(0xFF6B625A),
-        textFaint = Color(0xFF968D84)
+        bg = Color(0xFF1B1815),
+        surface = Color(0xFF221E1A),
+        card = Color(0xFF27221F),
+        raised = Color(0xFF302B27),
+        line = Color(0x1FFFFFFF),
+        track = Color(0xFF3A342E),
+        text = Color(0xFFFFFBF5),
+        textMuted = Color(0xFFD0C6BA),
+        textFaint = Color(0xFFA1988D)
     )
 
     val slateLight = SurfaceSet(
-        bg = Color(0xFFF7F7F8),
-        surface = Color(0xFFFFFFFF),
-        card = Color(0xFFFFFFFF),
-        raised = Color(0xFFEEEFF1),
-        line = Color(0x14000000),
-        track = Color(0xFFDFE1E4),
-        text = Color(0xFF1A1B1D),
-        textMuted = Color(0xFF5F6367),
-        textFaint = Color(0xFF8D9297)
+        bg = Color(0xFF191B1D),
+        surface = Color(0xFF1F2225),
+        card = Color(0xFF24272A),
+        raised = Color(0xFF2D3134),
+        line = Color(0x1FFFFFFF),
+        track = Color(0xFF363A3E),
+        text = Color(0xFFFBFCFE),
+        textMuted = Color(0xFFC7CCD1),
+        textFaint = Color(0xFF969CA2)
     )
 
     val plumLight = SurfaceSet(
-        bg = Color(0xFFF8F0F7),
-        surface = Color(0xFFFDF8FC),
-        card = Color(0xFFFFFFFF),
-        raised = Color(0xFFF1E4EF),
-        line = Color(0x14000000),
-        track = Color(0xFFE4D3E2),
-        text = Color(0xFF2A1530),
-        textMuted = Color(0xFF6E5670),
-        textFaint = Color(0xFF9B849E)
+        bg = Color(0xFF251526),
+        surface = Color(0xFF2C1B2E),
+        card = Color(0xFF322034),
+        raised = Color(0xFF3B2740),
+        line = Color(0x1FFFFFFF),
+        track = Color(0xFF472C49),
+        text = Color(0xFFFBF1FD),
+        textMuted = Color(0xFFD4BED8),
+        textFaint = Color(0xFFAA8EB0)
     )
 
     fun dark(mood: SurfaceMood): SurfaceSet = when (mood) {

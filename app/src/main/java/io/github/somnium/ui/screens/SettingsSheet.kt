@@ -684,8 +684,9 @@ private fun AppearancePanel(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AccentPalette.entries.forEach { entry ->
                 val active = entry == palette
-                val lamp = if (colors.isDark) entry.lamp else entry.lampLight
-                val ember = if (colors.isDark) entry.ember else entry.emberLight
+                // Every room is dark now, so the swatch always shows the lamp.
+                val lamp = entry.lamp
+                val ember = entry.ember
                 Box(
                     modifier = Modifier
                         .size(38.dp)

@@ -1024,15 +1024,20 @@ private fun PlayHeart(viewModel: SomniumViewModel) {
     ) {
         Canvas(modifier = Modifier.size(24.dp)) {
             // Running shows nothing inside the ring: the moon's breath and the
-            // glow carry the "it is alive" signal. A paused session shows a dim
-            // triangle so the tap target still reads as a control.
+            // glow carry the "it is alive" signal. A stopped or paused session
+            // shows an outlined triangle, drawn with a stroke like the arcs so
+            // it belongs to the same line art instead of shouting.
             if (!running) {
                 val triangle = Path()
-                triangle.moveTo(size.width * 0.14f, size.height * 0.08f)
-                triangle.lineTo(size.width * 0.94f, size.height * 0.5f)
-                triangle.lineTo(size.width * 0.14f, size.height * 0.92f)
+                triangle.moveTo(size.width * 0.16f, size.height * 0.10f)
+                triangle.lineTo(size.width * 0.92f, size.height * 0.5f)
+                triangle.lineTo(size.width * 0.16f, size.height * 0.90f)
                 triangle.close()
-                drawPath(triangle, Color.White.copy(alpha = 0.42f))
+                drawPath(
+                    path = triangle,
+                    color = Color.White.copy(alpha = 0.34f),
+                    style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
+                )
             }
         }
     }
@@ -1078,7 +1083,7 @@ private fun NowLine(viewModel: SomniumViewModel, generator: ToneEngine) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 22.dp)
-                .height(18.dp)
+                .height(26.dp)
         ) {
             Text(
                 secondary,
@@ -1088,17 +1093,22 @@ private fun NowLine(viewModel: SomniumViewModel, generator: ToneEngine) {
                 modifier = Modifier.align(Alignment.Center)
             )
             if (viewModel.isPlaying) {
-                Text(
-                    stringResource(R.string.stop),
-                    fontSize = 10.sp,
-                    letterSpacing = 0.8.sp,
-                    color = colors.onSurface.copy(alpha = 0.34f),
+                Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(3.dp))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(3.dp))
                         .clickable { viewModel.stop() }
-                        .padding(horizontal = 6.dp, vertical = 3.dp)
-                )
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.stop),
+                        fontSize = 9.5.sp,
+                        letterSpacing = 0.8.sp,
+                        color = colors.onSurface.copy(alpha = 0.44f),
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
