@@ -99,12 +99,12 @@ fun CrescentMoon(
         // visible before the first tap. Its radius follows `breath` and its
         // brightness follows the same pulse, so it swells and fades with the arcs.
         run {
-            val glowRadius = 270f * s * breath
+            val glowRadius = 210f * s * breath
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.34f * dim * lamp),
-                        accent.copy(alpha = 0.10f * dim * lamp),
+                        accent.copy(alpha = 0.30f * dim * lamp),
+                        accent.copy(alpha = 0.09f * dim * lamp),
                         Color.Transparent
                     ),
                     center = pivot,
@@ -113,11 +113,11 @@ fun CrescentMoon(
                 radius = glowRadius,
                 center = pivot
             )
-            val coreRadius = 120f * s * breath
+            val coreRadius = 95f * s * breath
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.28f * dim * lamp),
+                        accent.copy(alpha = 0.24f * dim * lamp),
                         Color.Transparent
                     ),
                     center = pivot,
@@ -175,7 +175,7 @@ private const val ARC_CENTER_Y = 500f
 // One breath: five seconds round trip, shared by every animated layer.
 private const val BREATH_SECONDS = 5f
 private const val BREATH_DEPTH = 0.05f
-private const val SWAY_DEGREES = 2.6f
+private const val SWAY_DEGREES = 3.6f
 
 // Both sides carry three intertwined sine lines.
 private const val WAVE_LANES = 3
@@ -201,9 +201,9 @@ private fun DrawScope.drawSoundField(
     val stroke = 1.1.dp.toPx()
     for (lane in 0 until WAVE_LANES) {
         val cycles = 3.6f - lane * 0.55f
-        val amp = h * (0.072f - lane * 0.014f)
+        val amp = h * (0.092f - lane * 0.018f)
         val lanePhase = phase + lane * 0.33f
-        val alpha = (0.34f - lane * 0.08f) * alphaScale
+        val alpha = (0.30f - lane * 0.07f) * alphaScale
         val path = Path()
         var drawing = false
         var x = 0f
