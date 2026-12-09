@@ -495,4 +495,5 @@
     <string name="section_advanced">高级</string>
     <string name="section_stats_desc">评分、连续天数与常用预设</string>
     <string name="section_journal_desc">已评分的会话</string>
-    <string name="section_premium_desc">解锁全部预设</string></resources>
+    <string name="section_premium_desc">解锁全部预设</string>    <string name="intro_body">两只耳朵各听一个纯音，频率相差几赫兹。大脑把这个差值听成节拍，跟着它慢慢沉下去。戴上耳机效果最好。点月牙开始，其余都在下面四页。</string>
+</resources>

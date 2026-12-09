@@ -66,12 +66,12 @@ enum class NoiseColor {
 data class SoundProfile(
     /** Focus scenes drop random one-off events (fire crackle, rain drops). */
     val suppressTransients: Boolean = false,
-    val carrierHz: Float = 400f,
+    val carrierHz: Float = 220f,
     val carrierMode: CarrierMode = CarrierMode.WARBLE,
     val warbleDepth: Float = 0.01f,
     val warbleRate: Float = 6f,
 
-    val audibility: BeatAudibility = BeatAudibility.EMBEDDED,
+    val audibility: BeatAudibility = BeatAudibility.PROMINENT,
     /** Extra trim on the beat layer, -24..+6 dB relative to its mode default. */
     val beatTrimDb: Float = 0f,
     /** Depth of the AM when audibility is MODULATION_ONLY, 0..1. */

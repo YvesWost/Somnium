@@ -551,4 +551,5 @@
     <string name="section_advanced">Advanced</string>
     <string name="section_stats_desc">Ratings, streaks and top presets</string>
     <string name="section_journal_desc">Sessions you have rated</string>
-    <string name="section_premium_desc">Unlock the full preset library</string></resources>
+    <string name="section_premium_desc">Unlock the full preset library</string>    <string name="intro_body">Two pure tones, one per ear, a few hertz apart. Your brain hears the gap as a beat and follows it down. Headphones work best. Tap the moon to start, and the four tabs below hold everything else.</string>
+</resources>

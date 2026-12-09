@@ -550,4 +550,5 @@
     <string name="section_advanced">Erweitert</string>
     <string name="section_stats_desc">Bewertungen, Serien und Top-Presets</string>
     <string name="section_journal_desc">Sitzungen mit Bewertung</string>
-    <string name="section_premium_desc">Die volle Preset-Sammlung freischalten</string></resources>
+    <string name="section_premium_desc">Die volle Preset-Sammlung freischalten</string>    <string name="intro_body">Zwei reine Töne, einer je Ohr, wenige Hertz auseinander. Das Gehirn hört die Lücke als Puls und folgt ihm nach unten. Kopfhörer wirken am besten. Tippe auf den Mond, alles Weitere liegt in den vier Reitern darunter.</string>
+</resources>

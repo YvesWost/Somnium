@@ -224,7 +224,7 @@ class SomniumViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Everything that shapes the sound. Defaults follow the studies: a pink
-     * bed with the beat embedded under it, a warbling 400 Hz carrier.
+     * bed with the beat embedded under it, a warbling 220 Hz carrier.
      */
     var soundProfile by mutableStateOf(com.yves.somnium.data.SoundProfile())
 
