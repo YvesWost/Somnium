@@ -83,18 +83,34 @@ fun CrescentMoon(
         val pivot = Offset(w / 2f, h / 2f)
 
         if (isPlaying) {
-            val glowRadius = 220f * s
+            // Two shells so the lamp reads on an almost black ground: a wide
+            // wash for the room, a tighter one for the heart of the moon.
+            val dim = if (isPaused) 0.5f else 1f
+            val glowRadius = 270f * s
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        accent.copy(alpha = 0.18f),
-                        accent.copy(alpha = 0.05f),
+                        accent.copy(alpha = 0.30f * dim),
+                        accent.copy(alpha = 0.09f * dim),
                         Color.Transparent
                     ),
                     center = pivot,
                     radius = glowRadius
                 ),
                 radius = glowRadius,
+                center = pivot
+            )
+            val coreRadius = 120f * s
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.26f * dim),
+                        Color.Transparent
+                    ),
+                    center = pivot,
+                    radius = coreRadius
+                ),
+                radius = coreRadius,
                 center = pivot
             )
         }

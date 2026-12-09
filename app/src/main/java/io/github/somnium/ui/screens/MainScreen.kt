@@ -1006,7 +1006,7 @@ private fun PlayHeart(viewModel: SomniumViewModel) {
         modifier = Modifier
             .size(92.dp)
             .clip(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
             .combinedClickable(
                 role = Role.Button,
                 onClickLabel = playLabel,
@@ -1023,31 +1023,16 @@ private fun PlayHeart(viewModel: SomniumViewModel) {
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(24.dp)) {
-            if (running) {
-                val bar = size.width * 0.21f
-                val gap = size.width * 0.24f
-                val top = size.height * 0.05f
-                val barHeight = size.height * 0.90f
-                val corners = androidx.compose.ui.geometry.CornerRadius(bar / 2f)
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(size.width / 2f - gap / 2f - bar, top),
-                    size = Size(bar, barHeight),
-                    cornerRadius = corners
-                )
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(size.width / 2f + gap / 2f, top),
-                    size = Size(bar, barHeight),
-                    cornerRadius = corners
-                )
-            } else {
+            // Running shows nothing inside the ring: the moon's breath and the
+            // glow carry the "it is alive" signal. A paused session shows a dim
+            // triangle so the tap target still reads as a control.
+            if (!running) {
                 val triangle = Path()
                 triangle.moveTo(size.width * 0.14f, size.height * 0.08f)
                 triangle.lineTo(size.width * 0.94f, size.height * 0.5f)
                 triangle.lineTo(size.width * 0.14f, size.height * 0.92f)
                 triangle.close()
-                drawPath(triangle, Color.White)
+                drawPath(triangle, Color.White.copy(alpha = 0.42f))
             }
         }
     }
@@ -1233,24 +1218,42 @@ private fun TonightBlock(viewModel: SomniumViewModel) {
         Spacer(Modifier.height(14.dp))
         Canvas(modifier = Modifier.fillMaxWidth().height(14.dp)) {
             val mid = size.height / 2f
+            val stroke = 1.dp.toPx()
+            val progress = if (viewModel.isPlaying) viewModel.totalProgress.coerceIn(0f, 1f) else 0f
+
             drawLine(
                 color = Color.White.copy(alpha = 0.16f),
                 start = Offset(0f, mid),
                 end = Offset(size.width, mid),
-                strokeWidth = 1.dp.toPx()
+                strokeWidth = stroke
             )
+            // Consumed stretch of the night, drawn as a thin accent line so the
+            // line itself moves while a session runs.
+            if (progress > 0.001f) {
+                drawLine(
+                    color = colors.accentPrimary.copy(alpha = 0.62f),
+                    start = Offset(0f, mid),
+                    end = Offset(size.width * progress, mid),
+                    strokeWidth = 1.4.dp.toPx()
+                )
+            }
+
             var elapsed = 0
-            phases.forEachIndexed { index, phase ->
+            phases.forEach { phase ->
                 val x = size.width * elapsed / total
-                val active = viewModel.isPlaying && index == viewModel.currentPhaseIndex
-                if (active) {
-                    drawCircle(colors.accentPrimary, radius = 3.4.dp.toPx(), center = Offset(x, mid))
+                val passed = x <= size.width * progress + 0.5f
+                if (passed) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.48f),
+                        radius = 2.4.dp.toPx(),
+                        center = Offset(x, mid)
+                    )
                 } else {
                     drawCircle(
                         color = Color.White.copy(alpha = 0.32f),
                         radius = 2.6.dp.toPx(),
                         center = Offset(x, mid),
-                        style = Stroke(1.dp.toPx())
+                        style = Stroke(stroke)
                     )
                 }
                 elapsed += phase.durationMinutes
@@ -1259,8 +1262,23 @@ private fun TonightBlock(viewModel: SomniumViewModel) {
                 color = Color.White.copy(alpha = 0.32f),
                 radius = 2.6.dp.toPx(),
                 center = Offset(size.width, mid),
-                style = Stroke(1.dp.toPx())
+                style = Stroke(stroke)
             )
+
+            // Play head: a soft halo plus a solid dot, both on the accent.
+            if (progress > 0.001f) {
+                val hx = size.width * progress
+                drawCircle(
+                    color = colors.accentPrimary.copy(alpha = 0.20f),
+                    radius = 6.dp.toPx(),
+                    center = Offset(hx, mid)
+                )
+                drawCircle(
+                    color = colors.accentPrimary,
+                    radius = 3.2.dp.toPx(),
+                    center = Offset(hx, mid)
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
