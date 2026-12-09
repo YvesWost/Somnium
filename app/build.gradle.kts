@@ -13,11 +13,11 @@ val projectVersion = rootProject.file("VERSION").readText().trim()
 val versionParts = projectVersion.split(".").map { it.toIntOrNull() ?: 0 }
 
 android {
-    namespace = "io.github.somnium"
+    namespace = "com.yves.somnium"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.somnium"
+        applicationId = "com.yves.somnium"
         minSdk = 26
         targetSdk = 36
         versionCode = versionParts.getOrElse(0) { 0 } * 10_000 +

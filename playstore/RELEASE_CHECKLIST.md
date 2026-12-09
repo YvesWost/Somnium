@@ -195,7 +195,7 @@ umgesetzt:
   dritten abgeschlossenen Session (`ui/ReviewPromptDecision.kt`, Schwelle
   `SESSIONS_BEFORE_PROMPT`). Der Prompt kommt erst, nachdem der Session-Bewertungsdialog zu ist,
   und danach nie wieder. Nur im Premium-Flavour: `FeatureFlags.storeUrl` ist im FOSS-Build null,
-  weil `io.github.somnium.foss` keine Play-Seite hat.
+  weil `com.yves.somnium.foss` keine Play-Seite hat.
 - **Screenshots**: `playstore/make_marketing_screenshots.py` legt die Rohaufnahmen aus
   `playstore/screenshots/raw/<locale>/` auf den DeepWave-Verlauf, mit Headline und Nutzenzeile.
   Ausgabe: `playstore/screenshots/<locale>/01..08.png`, 1080x1920.

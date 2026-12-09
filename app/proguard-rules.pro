@@ -1,2 +1,2 @@
 # Binaural Beats App ProGuard rules
--keepclassmembers class io.github.somnium.data.** { *; }
+-keepclassmembers class com.yves.somnium.data.** { *; }
