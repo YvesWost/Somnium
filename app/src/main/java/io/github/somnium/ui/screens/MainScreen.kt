@@ -1096,16 +1096,17 @@ private fun NowLine(viewModel: SomniumViewModel, generator: ToneEngine) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
+                        .size(26.dp)
                         .clip(RoundedCornerShape(3.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(3.dp))
-                        .clickable { viewModel.stop() }
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                        .clickable { viewModel.stop() },
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         stringResource(R.string.stop),
-                        fontSize = 9.5.sp,
-                        letterSpacing = 0.8.sp,
-                        color = colors.onSurface.copy(alpha = 0.44f),
+                        fontSize = 9.sp,
+                        letterSpacing = 0.4.sp,
+                        color = colors.onSurface.copy(alpha = 0.46f),
                         maxLines = 1
                     )
                 }
