@@ -529,4 +529,26 @@
     <string name="timbre_triangle">Triangle</string>
     <string name="timbre_soft">Soft square</string>
     <string name="timbre_bright">Bright</string>
-</resources>
+    <!-- Home: four pages over the crescent stage -->
+    <string name="tab_sleep">Sleep</string>
+    <string name="tab_sound">Sound</string>
+    <string name="tab_presets">Presets</string>
+    <string name="tab_settings">Settings</string>
+    <string name="home_pick_scene">Choose a scene</string>
+    <string name="home_tap_start">Tap to start</string>
+    <string name="home_running">Playing</string>
+    <string name="home_paused">Paused</string>
+    <string name="home_auto_stop">Stops in %1$s</string>
+    <string name="home_tonight">Tonight</string>
+    <string name="home_tonight_meta">%1$d phases · %2$d min</string>
+    <string name="home_last_session">Last session: %1$s</string>
+    <string name="home_custom">Custom</string>
+    <string name="sound_mix_desc">19 layers and a sleep timer</string>
+    <string name="sound_lab_desc">Carrier, timbre and noise bed</string>
+    <string name="sound_rhythm_desc">Beat, breathing and program</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_desc">Theme, accent and language</string>
+    <string name="section_advanced">Advanced</string>
+    <string name="section_stats_desc">Ratings, streaks and top presets</string>
+    <string name="section_journal_desc">Sessions you have rated</string>
+    <string name="section_premium_desc">Unlock the full preset library</string></resources>

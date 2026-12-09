@@ -71,6 +71,22 @@ import io.github.somnium.ui.components.FrequencyCurve
 import io.github.somnium.ui.components.WaveformVisualizer
 import io.github.somnium.ui.theme.LocalSomniumColors
 import io.github.somnium.ui.theme.TitleFont
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import io.github.somnium.data.JournalEntry
+import io.github.somnium.data.Presets
+import io.github.somnium.ui.components.CRESCENT_ASPECT
+import io.github.somnium.ui.components.CrescentMoon
 
 // Shared open/close motion for every sheet and dialog: nothing may simply
 // pop onto the screen any more. Sheets rise from the bottom, full-screen
@@ -103,547 +119,46 @@ fun MainScreen(viewModel: SomniumViewModel) {
     val themeMode by viewModel.themeMode.collectAsState()
     val languageTag by viewModel.languageTag.collectAsState()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(colors.surfaceDark, colors.primaryDark, colors.primaryMid, colors.surfaceVariant)
+    var page by rememberSaveable { mutableStateOf(0) }
+    val standardCategories = viewModel.allByCategory.entries.filter { !it.key.isPremium }
+    val premiumCategories = viewModel.allByCategory.entries.filter { it.key.isPremium }
+    // The room goes fully black in dark themes so the line artwork carries the
+    // screen. Light themes keep their own ground instead of forcing black.
+    val homeBackground = if (colors.isDark) Color.Black else colors.surfaceDark
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(homeBackground)
+    ) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (page) {
+                    0 -> SleepPage(
+                        viewModel = viewModel,
+                        wakeVm = wakeVm,
+                        generator = generator,
+                        journalEntries = journalEntries,
+                        onOpenPresets = { page = 2 }
                     )
-                )
-                // Both edges, not just the top: with the system bars actually
-                // transparent now, bottom content would sit under the gesture bar.
-                // The gradient still fills the screen because it is applied
-                // before this padding.
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Header
-            item {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(R.string.app_name),
-                        fontSize = 30.sp,
-                        fontFamily = TitleFont,
-                        color = colors.onSurface
+
+                    1 -> SoundPage(viewModel)
+
+                    2 -> PresetPage(
+                        viewModel = viewModel,
+                        customPresets = customPresets,
+                        standardCategories = standardCategories,
+                        premiumCategories = premiumCategories,
+                        premiumActive = access.premium
                     )
-                    Text(
-                        stringResource(R.string.app_subtitle),
-                        fontSize = 13.sp,
-                        color = colors.onSurfaceMuted,
-                        letterSpacing = 1.sp
-                    )
-                }
-            }
 
-            // Headphones hint, then the tool row. Two rows on purpose: with five
-            // tools the hint had no room left and wrapped to four lines.
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                    Surface(
-                        color = colors.accentPrimary.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Default.Headphones, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
-                            Text(stringResource(R.string.headphones_recommended), fontSize = 12.sp, color = colors.accentPrimary)
-                        }
-                    }
-
-                    // The alarm sits beside the headphone hint: it is the one
-                    // tool that carries a time readout, and on the tool row its
-                    // extra width squeezed the six icon buttons.
-                    if (wakeVm.available) {
-                        val wakeAlarms by wakeVm.alarms.collectAsState()
-                        val nextWake = wakeVm.nextWake(wakeAlarms)
-                        Surface(
-                            onClick = { wakeVm.showSheet = true },
-                            color = colors.accentPrimary.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Alarm,
-                                    stringResource(R.string.wake_open),
-                                    tint = if (nextWake != null) colors.accentPrimary
-                                    else colors.accentPrimary.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                if (nextWake != null) {
-                                    Text(
-                                        android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-                                            .format(java.util.Date(nextWake.toInstant().toEpochMilli())),
-                                        fontSize = 13.sp,
-                                        color = colors.accentPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                    Surface(
-                        onClick = { viewModel.showJournal = true },
-                        color = colors.accentPrimary.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        // Six buttons share one row, about 50 dp each on a phone:
-                        // with the 12 dp padding a two-digit count wrapped to two lines.
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)
-                        ) {
-                            Icon(Icons.Default.Book, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
-                            if (journalEntries.isNotEmpty()) {
-                                Text(
-                                    if (journalEntries.size > 99) "99+" else "${journalEntries.size}",
-                                    fontSize = 12.sp,
-                                    color = colors.accentPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
-
-                    if (FeatureFlagsImpl.statisticsEnabled) {
-                        Surface(
-                            onClick = { if (viewModel.requirePremium()) viewModel.showStatistics = true },
-                            color = colors.accentPrimary.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Default.BarChart, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
-                                if (!access.premium) Box(Modifier.align(Alignment.BottomEnd)) { LockBadge() }
-                            }
-                        }
-                    }
-
-                    if (FeatureFlagsImpl.soundMixerEnabled) {
-                        Surface(
-                            onClick = { if (viewModel.requirePremium()) viewModel.showMixer = true },
-                            color = colors.accentPrimary.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Bedtime,
-                                    stringResource(R.string.mixer_open),
-                                    tint = if (viewModel.isAmbientPlaying) colors.accentPrimary
-                                    else colors.accentPrimary.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                if (!access.premium) Box(Modifier.align(Alignment.BottomEnd)) { LockBadge() }
-                            }
-                        }
-                    }
-
-                    Surface(
-                        onClick = { viewModel.showSoundLab = true },
-                        color = colors.accentPrimary.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Tune,
-                                stringResource(R.string.lab_entry),
-                                tint = colors.accentPrimary.copy(alpha = 0.7f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    if (viewModel.rhythmLayerAvailable) {
-                        Surface(
-                            onClick = { viewModel.showRhythm = true },
-                            color = colors.accentPrimary.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Speed,
-                                    stringResource(R.string.rhythm_open),
-                                    tint = if (viewModel.isRhythmPlaying) colors.accentPrimary
-                                    else colors.accentPrimary.copy(alpha = 0.7f),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Surface(
-                        onClick = { viewModel.showSettings = true },
-                        color = colors.accentPrimary.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Settings, null, tint = colors.accentPrimary, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                    }
-                }
-            }
-
-            // Waveform Visualizer
-            item {
-                val currentFreq = viewModel.editablePhases
-                    .getOrNull(viewModel.currentPhaseIndex)?.frequency ?: 10f
-                WaveformVisualizer(
-                    beatFrequency = currentFreq,
-                    isPlaying = viewModel.isPlaying,
-                    isPaused = viewModel.isPaused
-                )
-            }
-
-            // Frequency Curve (phase profile)
-            item {
-                FrequencyCurve(
-                    phases = viewModel.editablePhases,
-                    totalProgress = viewModel.totalProgress,
-                    isPlaying = viewModel.isPlaying
-                )
-            }
-
-            // Progress
-            if (viewModel.isPlaying || viewModel.totalProgress > 0f) {
-                item {
-                    Column {
-                        val animatedProgress by animateFloatAsState(
-                            targetValue = viewModel.totalProgress,
-                            label = "progress"
-                        )
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = colors.accentPrimary,
-                            trackColor = colors.overlay.copy(alpha = 0.06f)
-                        )
-
-                        val phases = viewModel.editablePhases
-                        val phase = phases.getOrNull(viewModel.currentPhaseIndex)
-                        if (phase != null) {
-                            Spacer(Modifier.height(8.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    stringResource(R.string.phase_info, viewModel.currentPhaseIndex + 1, phases.size),
-                                    fontSize = 12.sp,
-                                    color = colors.onSurfaceMuted
-                                )
-                                Text(
-                                    stringResource(generator.getBandLabelRes(phase.frequency)),
-                                    fontSize = 12.sp,
-                                    color = colors.accentPrimary,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    "${phase.frequency} Hz · ${phase.durationMinutes} min",
-                                    fontSize = 12.sp,
-                                    color = colors.onSurfaceMuted
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Guidance text
-            viewModel.currentGuidance?.let { guidance ->
-                item {
-                    AnimatedVisibility(visible = true, enter = fadeIn(), exit = fadeOut()) {
-                        Surface(
-                            color = colors.accentPrimary.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                guidance,
-                                modifier = Modifier.padding(16.dp),
-                                fontSize = 14.sp,
-                                color = colors.accentPrimary,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 22.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Play controls
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (viewModel.isPlaying) {
-                        FilledIconButton(
-                            onClick = { viewModel.togglePlayback() },
-                            modifier = Modifier.size(64.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = colors.accentPrimary
-                            )
-                        ) {
-                            Icon(
-                                if (viewModel.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = stringResource(if (viewModel.isPaused) R.string.resume else R.string.pause),
-                                modifier = Modifier.size(32.dp),
-                                tint = colors.onAccent
-                            )
-                        }
-
-                        Spacer(Modifier.width(16.dp))
-
-                        OutlinedIconButton(
-                            onClick = { viewModel.stop() },
-                            modifier = Modifier.size(48.dp),
-                            border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
-                                brush = Brush.linearGradient(listOf(Color(0x66FF6B6B), Color(0x66FF6B6B)))
-                            )
-                        ) {
-                            Icon(Icons.Default.Stop, stringResource(R.string.stop), tint = Color(0xFFFF8A8A))
-                        }
-                    } else {
-                        // "Schwebung": a round start button inside two faint rings,
-                        // the rings standing for the beat's envelope (docs/GESTALTUNG.md).
-                        val startLabel = stringResource(R.string.start_label)
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(120.dp)
-                                    .drawBehind {
-                                        drawCircle(colors.accentPrimary.copy(alpha = 0.07f), radius = size.minDimension / 2)
-                                        drawCircle(colors.accentPrimary.copy(alpha = 0.14f), radius = size.minDimension / 2 - 12.dp.toPx())
-                                    }
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(80.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.accentPrimary)
-                                        .clickable(role = Role.Button, onClickLabel = startLabel) { viewModel.play() }
-                                        .semantics { contentDescription = startLabel }
-                                ) {
-                                    Icon(Icons.Default.PlayArrow, null, tint = colors.onAccent, modifier = Modifier.size(40.dp))
-                                }
-                            }
-                            Text(
-                                startLabel,
-                                color = colors.onSurfaceMuted,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Sleep timer countdown
-            if (viewModel.sleepTimerRemainingSec > 0) {
-                item {
-                    Surface(
-                        color = colors.accentPrimary.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            stringResource(
-                                R.string.sleep_timer_remaining,
-                                formatRemaining(viewModel.sleepTimerRemainingSec)
-                            ),
-                            modifier = Modifier.padding(12.dp),
-                            fontSize = 13.sp,
-                            color = colors.accentPrimary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-
-            // WAV Export + Share
-            item {
-                WavExportSection(viewModel)
-            }
-
-            // Breathing Guide
-            item {
-                BreathingGuide(
-                    isActive = viewModel.isPlaying,
-                    pattern = viewModel.breathPattern,
-                    isRunning = viewModel.isBreathRunning,
-                    elapsedMillis = viewModel::breathElapsedMillis,
-                    onPatternChange = { viewModel.updateBreathPattern(it) },
-                    onToggle = { viewModel.toggleBreath() }
-                )
-            }
-
-            // Controls (Carrier + Volume + Noise + Transition)
-            item {
-                ControlsSection(viewModel)
-            }
-
-            // Phase Editor
-            item {
-                PhaseEditorCard(
-                    viewModel = viewModel,
-                    activeIndex = viewModel.currentPhaseIndex,
-                    isPlaying = viewModel.isPlaying
-                )
-            }
-
-            // Presets by category
-            item {
-                Text(
-                    stringResource(R.string.presets_header),
-                    fontSize = 20.sp,
-                    color = colors.accentPrimary,
-                    fontFamily = TitleFont,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            }
-
-            // Custom presets section
-            if (customPresets.isNotEmpty()) {
-                item {
-                    CustomPresetsCard(
-                        presets = customPresets,
-                        selectedId = viewModel.selectedCustomPresetId,
-                        onSelect = { custom ->
-                            viewModel.selectCustomPreset(custom)
-                            if (!viewModel.isPlaying) viewModel.play()
-                        },
-                        onDelete = { viewModel.deleteCustomPreset(it) }
+                    else -> SettingsPage(
+                        viewModel = viewModel,
+                        premiumActive = access.premium
                     )
                 }
             }
-
-            if (viewModel.customPresetLimitReached) {
-                item {
-                    Surface(
-                        color = Color(0x33FF6B6B),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.preset_limit_reached, viewModel.customPresetLimit()),
-                                fontSize = 12.sp,
-                                color = Color(0xFFFF8A8A),
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                "✕",
-                                fontSize = 14.sp,
-                                color = colors.onSurfaceMuted,
-                                modifier = Modifier.clickable { viewModel.customPresetLimitReached = false }
-                            )
-                        }
-                    }
-                }
-            }
-
-            val standardCategories = viewModel.allByCategory.entries.filter { !it.key.isPremium }
-            val premiumCategories = viewModel.allByCategory.entries.filter { it.key.isPremium }
-
-            items(standardCategories.toList(), key = { it.key }) { (category, presets) ->
-                PresetCategoryCard(
-                    category = category,
-                    presets = presets,
-                    selectedKey = viewModel.selectedPreset?.key,
-                    onSelect = { preset ->
-                        if (viewModel.selectPreset(preset) && !viewModel.isPlaying) viewModel.play()
-                    }
-                )
-            }
-
-            if (premiumCategories.isNotEmpty()) {
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .padding(vertical = 8.dp)
-                            .clickable(enabled = !access.premium) { viewModel.showPremium = true }
-                    ) {
-                        Text(
-                            stringResource(R.string.premium_presets_header),
-                            fontSize = 20.sp,
-                            color = colors.accentPrimary,
-                            fontFamily = TitleFont
-                        )
-                        if (!access.premium) LockBadge(size = 14.dp, tint = colors.accentPrimary)
-                    }
-                }
-                items(premiumCategories.toList(), key = { it.key }) { (category, presets) ->
-                    PresetCategoryCard(
-                        category = category,
-                        presets = presets,
-                        selectedKey = viewModel.selectedPreset?.key,
-                        onSelect = { preset ->
-                            if (viewModel.selectPreset(preset) && !viewModel.isPlaying) viewModel.play()
-                        }
-                    )
-                }
-            }
-
-            // Bottom spacer
-            item { Spacer(Modifier.height(32.dp)) }
+            SomniumBottomBar(page = page, onSelect = { page = it })
         }
 
         // --- Dialogs & Overlays ---
@@ -1373,4 +888,725 @@ private fun CustomPresetsCard(
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Home screen, rebuilt as four pages over one line-art stage.
+// The crescent is the only control on the first page: everything else that
+// used to live here (six tool buttons, phase editor, preset shelf) moved into
+// the pages behind the bottom bar.
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun SleepPage(
+    viewModel: SomniumViewModel,
+    wakeVm: WakeAlarmViewModel,
+    generator: ToneEngine,
+    journalEntries: List<JournalEntry>,
+    onOpenPresets: () -> Unit
+) {
+    val colors = LocalSomniumColors.current
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 4.dp)
+    ) {
+        item { HomeTopBar(wakeVm) }
+
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(CRESCENT_ASPECT),
+                contentAlignment = Alignment.Center
+            ) {
+                CrescentMoon(
+                    isPlaying = viewModel.isPlaying,
+                    isPaused = viewModel.isPaused,
+                    accent = colors.accentPrimary,
+                    modifier = Modifier.fillMaxSize()
+                )
+                PlayHeart(viewModel)
+            }
+        }
+
+        item { NowLine(viewModel, generator) }
+        item { SceneChips(viewModel, onOpenPresets) }
+        item { TonightBlock(viewModel) }
+        item { LastSessionLine(journalEntries) }
+    }
+}
+
+@Composable
+private fun HomeTopBar(wakeVm: WakeAlarmViewModel) {
+    val colors = LocalSomniumColors.current
+    val alarms by wakeVm.alarms.collectAsState()
+    val next = wakeVm.nextWake(alarms)
+    val context = LocalContext.current
+    val clock = next?.let {
+        android.text.format.DateFormat.getTimeFormat(context)
+            .format(java.util.Date(it.toInstant().toEpochMilli()))
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.app_name).uppercase(),
+            fontSize = 11.sp,
+            letterSpacing = 3.4.sp,
+            color = colors.onSurface.copy(alpha = 0.74f)
+        )
+        Spacer(Modifier.weight(1f))
+        if (wakeVm.available) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { wakeVm.showSheet = true }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    Icons.Default.Alarm,
+                    contentDescription = stringResource(R.string.wake_open),
+                    tint = colors.onSurface.copy(alpha = 0.42f),
+                    modifier = Modifier.size(13.dp)
+                )
+                if (clock != null) {
+                    Text(
+                        clock,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.2.sp,
+                        color = colors.onSurface.copy(alpha = 0.42f),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The play control. Tapping toggles play/pause; a long press stops the session
+ * outright, so the one control on screen can still end things without a second
+ * button competing with the artwork.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PlayHeart(viewModel: SomniumViewModel) {
+    val running = viewModel.isPlaying && !viewModel.isPaused
+    val playLabel = stringResource(if (viewModel.isPlaying) R.string.pause else R.string.start_label)
+
+    Box(
+        modifier = Modifier
+            .size(92.dp)
+            .clip(CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = playLabel,
+                onLongClickLabel = stringResource(R.string.stop),
+                onClick = {
+                    when {
+                        !viewModel.isPlaying -> viewModel.play()
+                        viewModel.isPaused -> viewModel.resume()
+                        else -> viewModel.pause()
+                    }
+                },
+                onLongClick = { viewModel.stop() }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(26.dp)) {
+            if (running) {
+                val bar = size.width * 0.21f
+                val gap = size.width * 0.24f
+                val top = size.height * 0.05f
+                val barHeight = size.height * 0.90f
+                val corners = androidx.compose.ui.geometry.CornerRadius(bar / 2f)
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(size.width / 2f - gap / 2f - bar, top),
+                    size = Size(bar, barHeight),
+                    cornerRadius = corners
+                )
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(size.width / 2f + gap / 2f, top),
+                    size = Size(bar, barHeight),
+                    cornerRadius = corners
+                )
+            } else {
+                val triangle = Path()
+                triangle.moveTo(size.width * 0.12f, size.height * 0.05f)
+                triangle.lineTo(size.width * 0.96f, size.height * 0.5f)
+                triangle.lineTo(size.width * 0.12f, size.height * 0.95f)
+                triangle.close()
+                drawPath(triangle, Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NowLine(viewModel: SomniumViewModel, generator: ToneEngine) {
+    val colors = LocalSomniumColors.current
+    val phase = viewModel.editablePhases.getOrNull(viewModel.currentPhaseIndex)
+    val frequency = phase?.frequency ?: viewModel.carrierFrequency
+    val band = stringResource(generator.getBandLabelRes(frequency))
+
+    val primary = if (!viewModel.isPlaying && viewModel.selectedPreset == null) {
+        stringResource(R.string.home_pick_scene)
+    } else if (viewModel.isPlaying) {
+        "${viewModel.activePresetName}  ·  ${freqLabel(frequency)} Hz  ·  $band"
+    } else {
+        viewModel.activePresetName
+    }
+
+    val secondary = when {
+        viewModel.isPlaying && viewModel.isPaused -> stringResource(R.string.home_paused)
+        viewModel.isPlaying && viewModel.sleepTimerRemainingSec > 0 ->
+            stringResource(R.string.home_auto_stop, clockText(viewModel.sleepTimerRemainingSec))
+
+        viewModel.isPlaying -> stringResource(R.string.home_running)
+        else -> stringResource(R.string.home_tap_start)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            primary,
+            fontSize = 13.sp,
+            letterSpacing = 0.6.sp,
+            color = colors.onSurface.copy(alpha = 0.84f),
+            maxLines = 1
+        )
+        Spacer(Modifier.height(7.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp)
+                .height(18.dp)
+        ) {
+            Text(
+                secondary,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                color = colors.onSurface.copy(alpha = 0.34f),
+                modifier = Modifier.align(Alignment.Center)
+            )
+            if (viewModel.isPlaying) {
+                Text(
+                    stringResource(R.string.stop),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    color = colors.onSurface.copy(alpha = 0.34f),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { viewModel.stop() }
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SceneChips(viewModel: SomniumViewModel, onOpenPresets: () -> Unit) {
+    val chips = remember {
+        listOf("deep_sleep", "power_nap", "anxiety_relief", "deep_focus", "quick_meditation")
+            .mapNotNull { key -> Presets.all.firstOrNull { it.key == key } }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            chips.getOrNull(0)?.let { ChipFor(it, viewModel, Modifier.weight(1f)) }
+            chips.getOrNull(1)?.let { ChipFor(it, viewModel, Modifier.weight(1f)) }
+            chips.getOrNull(2)?.let { ChipFor(it, viewModel, Modifier.weight(1f)) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            chips.getOrNull(3)?.let { ChipFor(it, viewModel, Modifier.weight(1f)) }
+            chips.getOrNull(4)?.let { ChipFor(it, viewModel, Modifier.weight(1f)) }
+            QuickChip(
+                label = stringResource(R.string.home_custom),
+                selected = false,
+                onClick = onOpenPresets,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChipFor(
+    preset: io.github.somnium.data.Preset,
+    viewModel: SomniumViewModel,
+    modifier: Modifier
+) {
+    QuickChip(
+        label = stringResource(preset.nameRes),
+        selected = viewModel.selectedPreset?.key == preset.key,
+        onClick = {
+            if (viewModel.selectPreset(preset) && !viewModel.isPlaying) viewModel.play()
+        },
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun QuickChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalSomniumColors.current
+    val borderColor by animateColorAsState(
+        if (selected) colors.accentPrimary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.20f),
+        label = "chipBorder"
+    )
+    val fillColor by animateColorAsState(
+        if (selected) colors.accentPrimary.copy(alpha = 0.15f) else Color.Transparent,
+        label = "chipFill"
+    )
+
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(fillColor)
+            .border(1.dp, borderColor, RoundedCornerShape(18.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            fontSize = 11.5.sp,
+            letterSpacing = 0.8.sp,
+            color = if (selected) colors.onSurface else colors.onSurface.copy(alpha = 0.70f),
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * The real phase plan, not decorative times: the anchor is the moment the page
+ * composes and the end clock is that moment plus the sum of the phases.
+ */
+@Composable
+private fun TonightBlock(viewModel: SomniumViewModel) {
+    val colors = LocalSomniumColors.current
+    val phases = viewModel.editablePhases
+    val total = phases.sumOf { it.durationMinutes }.coerceAtLeast(1)
+    val context = LocalContext.current
+    val timeFormat = remember(context) { android.text.format.DateFormat.getTimeFormat(context) }
+    val anchor = remember { java.util.Calendar.getInstance() }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                stringResource(R.string.home_tonight),
+                fontSize = 10.sp,
+                letterSpacing = 1.4.sp,
+                color = colors.onSurface.copy(alpha = 0.48f)
+            )
+            Text(
+                stringResource(R.string.home_tonight_meta, phases.size, total),
+                fontSize = 10.sp,
+                letterSpacing = 0.6.sp,
+                color = colors.onSurface.copy(alpha = 0.26f)
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Canvas(modifier = Modifier.fillMaxWidth().height(14.dp)) {
+            val mid = size.height / 2f
+            drawLine(
+                color = Color.White.copy(alpha = 0.16f),
+                start = Offset(0f, mid),
+                end = Offset(size.width, mid),
+                strokeWidth = 1.dp.toPx()
+            )
+            var elapsed = 0
+            phases.forEachIndexed { index, phase ->
+                val x = size.width * elapsed / total
+                val active = viewModel.isPlaying && index == viewModel.currentPhaseIndex
+                if (active) {
+                    drawCircle(colors.accentPrimary, radius = 3.4.dp.toPx(), center = Offset(x, mid))
+                } else {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.32f),
+                        radius = 2.6.dp.toPx(),
+                        center = Offset(x, mid),
+                        style = Stroke(1.dp.toPx())
+                    )
+                }
+                elapsed += phase.durationMinutes
+            }
+            drawCircle(
+                color = Color.White.copy(alpha = 0.32f),
+                radius = 2.6.dp.toPx(),
+                center = Offset(size.width, mid),
+                style = Stroke(1.dp.toPx())
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clockAt(anchor, timeFormat, 0), fontSize = 9.5.sp, color = colors.onSurface.copy(alpha = 0.28f))
+            Text(clockAt(anchor, timeFormat, total), fontSize = 9.5.sp, color = colors.onSurface.copy(alpha = 0.28f))
+        }
+    }
+}
+
+@Composable
+private fun LastSessionLine(entries: List<JournalEntry>) {
+    val colors = LocalSomniumColors.current
+    val last = entries.maxByOrNull { it.completedAt }
+    if (last != null) {
+        val date = remember(last.id) {
+            java.text.SimpleDateFormat("MM-dd", java.util.Locale.getDefault())
+                .format(java.util.Date(last.completedAt))
+        }
+        Text(
+            stringResource(
+                R.string.home_last_session,
+                "$date  ·  ${last.presetName}  ·  ${"★".repeat(last.rating.coerceIn(1, 5))}"
+            ),
+            fontSize = 9.5.sp,
+            letterSpacing = 1.1.sp,
+            color = colors.onSurface.copy(alpha = 0.22f),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun SomniumBottomBar(page: Int, onSelect: (Int) -> Unit) {
+    val tabs = listOf(R.string.tab_sleep, R.string.tab_sound, R.string.tab_presets, R.string.tab_settings)
+
+    Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+        Row(modifier = Modifier.fillMaxWidth().height(74.dp)) {
+            tabs.forEachIndexed { index, titleRes ->
+                val selected = index == page
+                val tint = if (selected) Color.White else Color.White.copy(alpha = 0.38f)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onSelect(index) },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        Modifier
+                            .height(2.dp)
+                            .width(16.dp)
+                            .background(if (selected) Color.White else Color.Transparent)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    NavGlyph(index, tint)
+                    Spacer(Modifier.height(7.dp))
+                    Text(stringResource(titleRes), fontSize = 10.sp, letterSpacing = 0.9.sp, color = tint)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavGlyph(index: Int, tint: Color) {
+    Canvas(modifier = Modifier.size(20.dp)) {
+        val w = size.width
+        val h = size.height
+        val weights = 1.3.dp.toPx()
+        when (index) {
+            0 -> drawArc(
+                color = tint,
+                startAngle = 58f,
+                sweepAngle = -256f,
+                useCenter = false,
+                topLeft = Offset(w * 0.14f, h * 0.14f),
+                size = Size(w * 0.72f, h * 0.72f),
+                style = Stroke(weights, cap = StrokeCap.Round)
+            )
+
+            1 -> {
+                drawLine(tint, Offset(w * 0.26f, h * 0.60f), Offset(w * 0.26f, h * 0.86f), weights, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.50f, h * 0.32f), Offset(w * 0.50f, h * 0.86f), weights, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.74f, h * 0.46f), Offset(w * 0.74f, h * 0.86f), weights, StrokeCap.Round)
+            }
+
+            2 -> {
+                drawLine(tint, Offset(w * 0.22f, h * 0.34f), Offset(w * 0.78f, h * 0.34f), weights, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), weights, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.22f, h * 0.66f), Offset(w * 0.58f, h * 0.66f), weights, StrokeCap.Round)
+            }
+
+            else -> {
+                drawCircle(tint, radius = w * 0.15f, center = Offset(w * 0.5f, h * 0.5f), style = Stroke(weights))
+                for (i in 0 until 8) {
+                    val angle = (Math.PI / 4.0) * i
+                    val inner = w * 0.24f
+                    val outer = w * 0.36f
+                    drawLine(
+                        tint,
+                        Offset(w * 0.5f + inner * Math.cos(angle).toFloat(), h * 0.5f + inner * Math.sin(angle).toFloat()),
+                        Offset(w * 0.5f + outer * Math.cos(angle).toFloat(), h * 0.5f + outer * Math.sin(angle).toFloat()),
+                        weights * 0.9f,
+                        StrokeCap.Round
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageHeader(titleRes: Int) {
+    val colors = LocalSomniumColors.current
+    Text(
+        stringResource(titleRes),
+        fontSize = 26.sp,
+        fontFamily = TitleFont,
+        color = colors.onSurface,
+        modifier = Modifier.padding(start = 22.dp, top = 20.dp, bottom = 16.dp)
+    )
+}
+
+@Composable
+private fun ActionRow(
+    titleRes: Int,
+    descRes: Int,
+    onClick: () -> Unit,
+    locked: Boolean = false
+) {
+    val colors = LocalSomniumColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(titleRes), fontSize = 14.sp, color = colors.onSurface.copy(alpha = 0.88f))
+            Spacer(Modifier.height(3.dp))
+            Text(stringResource(descRes), fontSize = 11.sp, color = colors.onSurface.copy(alpha = 0.34f))
+        }
+        if (locked) {
+            Icon(
+                Icons.Default.Lock,
+                contentDescription = null,
+                tint = colors.accentPrimary.copy(alpha = 0.7f),
+                modifier = Modifier.size(15.dp)
+            )
+        } else {
+            Text("›", fontSize = 18.sp, color = colors.onSurface.copy(alpha = 0.30f))
+        }
+    }
+}
+
+@Composable
+private fun SoundPage(viewModel: SomniumViewModel) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader(R.string.tab_sound)
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ActionRow(R.string.mixer_header, R.string.sound_mix_desc) { viewModel.showMixer = true }
+            ActionRow(R.string.lab_entry, R.string.sound_lab_desc) { viewModel.showSoundLab = true }
+            if (viewModel.rhythmLayerAvailable) {
+                ActionRow(R.string.rhythm_header, R.string.sound_rhythm_desc) { viewModel.showRhythm = true }
+            }
+            Spacer(Modifier.height(6.dp))
+            WavExportSection(viewModel)
+        }
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun PresetPage(
+    viewModel: SomniumViewModel,
+    customPresets: List<CustomPreset>,
+    standardCategories: List<Map.Entry<PresetCategory, List<io.github.somnium.data.Preset>>>,
+    premiumCategories: List<Map.Entry<PresetCategory, List<io.github.somnium.data.Preset>>>,
+    premiumActive: Boolean
+) {
+    val colors = LocalSomniumColors.current
+
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader(R.string.presets_header)
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (customPresets.isNotEmpty()) {
+                CustomPresetsCard(
+                    presets = customPresets,
+                    selectedId = viewModel.selectedCustomPresetId,
+                    onSelect = { custom ->
+                        viewModel.selectCustomPreset(custom)
+                        if (!viewModel.isPlaying) viewModel.play()
+                    },
+                    onDelete = { viewModel.deleteCustomPreset(it) }
+                )
+            }
+
+            PhaseEditorCard(
+                viewModel = viewModel,
+                activeIndex = viewModel.currentPhaseIndex,
+                isPlaying = viewModel.isPlaying
+            )
+
+            if (viewModel.customPresetLimitReached) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x33FF6B6B))
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.preset_limit_reached, viewModel.customPresetLimit()),
+                        fontSize = 12.sp,
+                        color = Color(0xFFFF8A8A),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "✕",
+                        fontSize = 14.sp,
+                        color = colors.onSurfaceMuted,
+                        modifier = Modifier.clickable { viewModel.customPresetLimitReached = false }
+                    )
+                }
+            }
+
+            standardCategories.forEach { (category, presets) ->
+                PresetCategoryCard(
+                    category = category,
+                    presets = presets,
+                    selectedKey = viewModel.selectedPreset?.key,
+                    onSelect = { preset ->
+                        if (viewModel.selectPreset(preset) && !viewModel.isPlaying) viewModel.play()
+                    }
+                )
+            }
+
+            if (premiumCategories.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .clickable(enabled = !premiumActive) { viewModel.showPremium = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.premium_presets_header),
+                        fontSize = 16.sp,
+                        fontFamily = TitleFont,
+                        color = colors.accentPrimary
+                    )
+                    if (!premiumActive) {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = colors.accentPrimary.copy(alpha = 0.7f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+                premiumCategories.forEach { (category, presets) ->
+                    PresetCategoryCard(
+                        category = category,
+                        presets = presets,
+                        selectedKey = viewModel.selectedPreset?.key,
+                        onSelect = { preset ->
+                            if (viewModel.selectPreset(preset) && !viewModel.isPlaying) viewModel.play()
+                        }
+                    )
+                }
+            }
+
+            Text(
+                stringResource(R.string.section_advanced),
+                fontSize = 14.sp,
+                fontFamily = TitleFont,
+                color = colors.accentPrimary,
+                modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
+            )
+            ControlsSection(viewModel)
+        }
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun SettingsPage(
+    viewModel: SomniumViewModel,
+    premiumActive: Boolean
+) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader(R.string.settings_header)
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ActionRow(R.string.settings_appearance, R.string.settings_appearance_desc) {
+                viewModel.showSettings = true
+            }
+            ActionRow(R.string.stats_header, R.string.section_stats_desc, locked = !premiumActive) {
+                if (viewModel.requirePremium()) viewModel.showStatistics = true
+            }
+            ActionRow(R.string.journal_header, R.string.section_journal_desc) {
+                viewModel.showJournal = true
+            }
+            ActionRow(R.string.premium_presets_header, R.string.section_premium_desc) {
+                viewModel.showPremium = true
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+private fun freqLabel(frequency: Float): String =
+    if (frequency % 1f == 0f) frequency.toInt().toString()
+    else String.format(java.util.Locale.US, "%.1f", frequency)
+
+private fun clockText(seconds: Int): String {
+    if (seconds >= 3600) {
+        val h = seconds / 3600
+        val m = (seconds % 3600) / 60
+        return "%d:%02d".format(h, m)
+    }
+    return "%02d:%02d".format(seconds / 60, seconds % 60)
+}
+
+private fun clockAt(
+    anchor: java.util.Calendar,
+    format: java.text.DateFormat,
+    offsetMinutes: Int
+): String {
+    val shifted = anchor.clone() as java.util.Calendar
+    shifted.add(java.util.Calendar.MINUTE, offsetMinutes)
+    return format.format(shifted.time)
 }

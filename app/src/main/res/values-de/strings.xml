@@ -529,4 +529,25 @@
     <string name="timbre_triangle">Dreieck</string>
     <string name="timbre_soft">Weich</string>
     <string name="timbre_bright">Hell</string>
-</resources>
+    <string name="tab_sleep">Schlaf</string>
+    <string name="tab_sound">Klang</string>
+    <string name="tab_presets">Presets</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="home_pick_scene">Wähle eine Szene</string>
+    <string name="home_tap_start">Tippen zum Starten</string>
+    <string name="home_running">Läuft</string>
+    <string name="home_paused">Pausiert</string>
+    <string name="home_auto_stop">Endet in %1$s</string>
+    <string name="home_tonight">Heute Nacht</string>
+    <string name="home_tonight_meta">%1$d Phasen · %2$d Min.</string>
+    <string name="home_last_session">Letzte Sitzung: %1$s</string>
+    <string name="home_custom">Eigene</string>
+    <string name="sound_mix_desc">19 Ebenen und ein Schlaf-Timer</string>
+    <string name="sound_lab_desc">Träger, Timbre und Rauschbett</string>
+    <string name="sound_rhythm_desc">Takt, Atmung und Programm</string>
+    <string name="settings_appearance">Erscheinungsbild</string>
+    <string name="settings_appearance_desc">Thema, Akzent und Sprache</string>
+    <string name="section_advanced">Erweitert</string>
+    <string name="section_stats_desc">Bewertungen, Serien und Top-Presets</string>
+    <string name="section_journal_desc">Sitzungen mit Bewertung</string>
+    <string name="section_premium_desc">Die volle Preset-Sammlung freischalten</string></resources>
